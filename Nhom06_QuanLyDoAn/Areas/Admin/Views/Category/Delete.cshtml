@@ -1,0 +1,19 @@
+﻿@model Nhom06_QuanLyDoAn.Models.DanhMuc
+
+@{
+    ViewData["Title"] = "Xóa danh mục";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-4">
+    <h2 class="text-danger">Xác nhận xóa danh mục</h2>
+    <p>Bạn có chắc chắn muốn xóa danh mục <strong>@Model.TenDanhMuc</strong> không?</p>
+    <p class="text-muted">Mô tả: @Model.MoTa</p>
+
+    <form asp-action="Delete" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="MaDM" />
+        <button type="submit" class="btn btn-danger">Xác nhận Xóa</button>
+        <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+    </form>
+</div>

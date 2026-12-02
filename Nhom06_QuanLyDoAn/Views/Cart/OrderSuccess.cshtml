@@ -1,0 +1,123 @@
+﻿@model Nhom06_QuanLyDoAn.Models.DonHang
+
+@{
+    Layout = "~/Views/Shared/_UserLayout.cshtml";
+    ViewData["Title"] = "Đặt hàng thành công";
+
+    bool isQR = Model.PhuongThucThanhToan == "Chuyển khoản";
+    string qrContent =
+        $"FRESHMART-DEMO|ORDER={Model.MaDH}|AMOUNT={Model.TongThanhToan:0}|PAYMENT=SIMULATION";
+}
+
+<section class="container page-container py-4">
+    <div class="bg-white rounded-4 shadow-sm p-4 text-center">
+
+        <div class="mb-3">
+            <i class="bi bi-check-circle-fill text-success"
+               style="font-size: 60px;"></i>
+        </div>
+
+        <h2 class="text-success">Đặt hàng thành công!</h2>
+
+        <p class="text-muted">
+            Cảm ơn bạn đã mua sắm tại FreshMart.
+        </p>
+
+        <hr />
+
+        <div class="text-start mx-auto" style="max-width: 500px;">
+
+            <p>
+                <strong>Mã đơn hàng:</strong>
+                #@Model.MaDH
+            </p>
+
+            <p>
+                <strong>Ngày đặt:</strong>
+                @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")
+            </p>
+
+            <p>
+                <strong>Số điện thoại:</strong>
+                @Model.SdtNguoiNhan
+            </p>
+
+            <p>
+                <strong>Địa chỉ:</strong>
+                @Model.DiaChiGiaoHang
+            </p>
+
+            <p>
+                <strong>Khoảng cách:</strong>
+                @Model.KhoangCachKm km
+            </p>
+
+            <p>
+                <strong>Phí vận chuyển:</strong>
+                @Model.PhiVanChuyen.ToString("N0")đ
+            </p>
+
+            <p>
+                <strong>Phương thức thanh toán:</strong>
+                @(isQR
+                    ? "Chuyển khoản QR (mô phỏng)"
+                    : "Tiền mặt khi nhận hàng")
+            </p>
+
+            <hr />
+
+            <div class="d-flex justify-content-between">
+                <strong>Tổng thanh toán:</strong>
+
+                <strong class="text-danger fs-4">
+                    @Model.TongThanhToan.ToString("N0")đ
+                </strong>
+            </div>
+
+        </div>
+
+        @if (isQR)
+        {
+            <hr />
+
+            <h5>Thanh toán bằng mã QR</h5>
+
+            <p class="text-muted">
+                Quét mã QR để xem thông tin thanh toán mô phỏng.
+            </p>
+
+            <div id="qrcode"
+                 class="d-inline-block my-3"
+                 data-qr-content="@qrContent">
+            </div>
+
+            <div class="alert alert-warning text-start mx-auto" style="max-width: 500px;">
+                <strong>Lưu ý:</strong>
+                Đây là mã QR mô phỏng dành cho đồ án FreshMart.
+                Không phải mã chuyển khoản ngân hàng thật.
+                Việc quét mã không thực hiện giao dịch hoặc xác nhận đã thanh toán.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-success mt-3 mx-auto" style="max-width: 500px;">
+                Bạn sẽ thanh toán bằng tiền mặt khi nhận hàng.
+            </div>
+        }
+
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-brand rounded-pill px-4 mt-3">
+            Tiếp tục mua sắm
+        </a>
+
+    </div>
+</section>
+
+@if (isQR)
+{
+    @section Scripts {
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+        <script src="~/js/order-success.js" asp-append-version="true"></script>
+    }
+}

@@ -1,0 +1,214 @@
+﻿@model List<Nhom06_QuanLyDoAn.Models.CartItem>
+@{
+    Layout = "~/Views/Shared/_UserLayout.cshtml";
+    ViewData["Title"] = "Giỏ hàng";
+    decimal grandTotal = Model != null ? Model.Sum(x => x.GiaBan * x.SoLuong) : 0;
+}
+
+<section class="container page-container">
+    <div class="breadcrumb-line">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a> / Giỏ hàng
+    </div>
+
+    <div class="page-heading">
+        <div>
+            <span class="eyebrow">ĐƠN HÀNG CỦA BẠN</span>
+            <h1>Giỏ hàng</h1>
+            <p>Kiểm tra sản phẩm trước khi tiến hành đặt hàng.</p>
+        </div>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="empty-state">
+            <div class="emoji">🛒</div>
+            <h4>Giỏ hàng của bạn đang trống</h4>
+            <p>Hãy chọn thêm vài sản phẩm tươi ngon vào giỏ nhé.</p>
+            <a asp-controller="Home" asp-action="Products" class="btn btn-brand rounded-pill px-4">Tiếp tục mua sắm</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="table-responsive bg-white rounded-4 p-3 shadow-sm">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th>Đơn giá</th>
+                                <th>Số lượng</th>
+                                <th>Thành tiền</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                var imgSrc = !string.IsNullOrEmpty(item.AnhSanPham) && item.AnhSanPham.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                                    ? item.AnhSanPham
+                                    : Url.Content("~/images/products/" + (item.AnhSanPham ?? "no-image.jpg"));
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="@imgSrc" alt="@item.TenSanPham"
+                                                 style="width: 60px; height: 60px; object-fit: cover; border-radius: 10px;" />
+                                            <span class="fw-semibold">@item.TenSanPham</span>
+                                        </div>
+                                    </td>
+                                    <td>@item.GiaBan.ToString("N0")đ</td>
+                                    <td>@item.SoLuong</td>
+                                    <td class="fw-bold text-success">@((item.GiaBan * item.SoLuong).ToString("N0"))đ</td>
+                                    <td>
+                                        <a asp-controller="Cart" asp-action="Remove" asp-route-id="@item.MaSP"
+                                           class="btn btn-sm btn-outline-danger">Xóa</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="bg-white rounded-4 p-4 shadow-sm"
+                     id="checkoutSummary"
+                     data-subtotal="@grandTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    <h5 class="mb-3">Tóm tắt đơn hàng</h5>
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger">
+                            @TempData["Error"]
+                        </div>
+                    }
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Tiền hàng:</span>
+                        <strong>@grandTotal.ToString("N0")đ</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Khoảng cách:</span>
+                        <strong id="distanceText">Chưa xác định</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Phí vận chuyển:</span>
+                        <strong class="text-success" id="shippingText">Chưa xác định</strong>
+                    </div>
+
+                    <hr />
+
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>Tổng thanh toán:</strong>
+                        <strong class="fs-5 text-danger" id="grandTotalText">
+                            @grandTotal.ToString("N0")đ
+                        </strong>
+                    </div>
+
+                    <form asp-controller="Cart"
+                          asp-action="Checkout"
+                          method="post"
+                          id="checkoutForm">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden" name="deliveryLatitude" id="deliveryLatitude" />
+                        <input type="hidden" name="deliveryLongitude" id="deliveryLongitude" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Số điện thoại nhận hàng
+                            </label>
+
+                            <input type="tel"
+                                   name="orderPhone"
+                                   class="form-control"
+                                   placeholder="VD: 0901234567"
+                                   pattern="(03|05|07|08|09)[0-9]{8}"
+                                   minlength="10"
+                                   maxlength="10"
+                                   title="Nhập số điện thoại Việt Nam gồm 10 chữ số."
+                                   required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Địa chỉ giao hàng
+                            </label>
+
+                            <textarea name="shippingAddress"
+                                      class="form-control"
+                                      rows="2"
+                                      placeholder="Nhập số nhà, đường, phường..."
+                                      required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <button type="button"
+                                    class="btn btn-outline-success w-100"
+                                    id="getLocation">
+                                <i class="bi bi-geo-alt"></i>
+                                Xác định vị trí của tôi
+                            </button>
+
+                            <small class="text-muted d-block mt-2"
+                                   id="locationMessage">
+                                Cho phép truy cập GPS để kiểm tra phạm vi giao hàng 15 km.
+                            </small>
+                        </div>
+
+                        <hr />
+
+                        <h6 class="mb-3">Phương thức thanh toán</h6>
+
+                        <div class="form-check border rounded-3 p-3 mb-2">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="paymentMethod"
+                                   id="paymentQR"
+                                   value="QR"
+                                   checked />
+
+                            <label class="form-check-label fw-semibold"
+                                   for="paymentQR">
+                                <i class="bi bi-qr-code"></i>
+                                Chuyển khoản bằng mã QR
+                            </label>
+
+                            <small class="text-muted d-block ms-4">
+                                Thanh toán mô phỏng dành cho đồ án.
+                            </small>
+                        </div>
+
+                        <div class="form-check border rounded-3 p-3 mb-3">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="paymentMethod"
+                                   id="paymentCOD"
+                                   value="COD" />
+
+                            <label class="form-check-label fw-semibold"
+                                   for="paymentCOD">
+                                <i class="bi bi-cash"></i>
+                                Tiền mặt khi nhận hàng (COD)
+                            </label>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-brand w-100 rounded-pill py-2"
+                                id="checkoutButton"
+                                disabled>
+                            Tiến hành đặt hàng
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/cart-checkout.js" asp-append-version="true"></script>
+}

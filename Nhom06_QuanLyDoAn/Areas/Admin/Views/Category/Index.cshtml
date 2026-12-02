@@ -1,0 +1,68 @@
+﻿@model IEnumerable<Nhom06_QuanLyDoAn.Models.DanhMuc>
+
+@{
+    ViewData["Title"] = "Quản lý danh mục";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-4">
+    <h2 class="mb-3">Quản lý Danh mục thực phẩm</h2>
+
+    <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mb-3">
+        <div class="input-group flex-grow-1" style="max-width: 750px;">
+            <span class="input-group-text bg-white">
+                <i class="bi bi-search"></i>
+            </span>
+            <input type="text" id="categorySearch" class="form-control" placeholder="Tìm kiếm danh mục..." />
+        </div>
+
+        <a asp-action="Create" class="btn btn-add-orange">
+            + Thêm danh mục mới
+        </a>
+    </div>
+
+    <table class="table table-bordered table-striped" id="categoryTable">
+        <thead>
+            <tr>
+                <th>Mã DM</th>
+                <th>Tên danh mục</th>
+                <th>Mô tả</th>
+                <th style="width: 180px;">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.MaDM</td>
+                    <td>@item.TenDanhMuc</td>
+                    <td>@item.MoTa</td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@item.MaDM" class="btn btn-sm btn-warning">Sửa</a>
+                        <a asp-action="Delete" asp-route-id="@item.MaDM" class="btn btn-sm btn-danger">Xóa</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const input = document.getElementById("categorySearch");
+            const table = document.getElementById("categoryTable");
+            if (!input || !table) return;
+
+            input.addEventListener("input", function () {
+                const keyword = this.value.trim().toLowerCase();
+                const rows = table.querySelectorAll("tbody tr");
+
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(keyword) ? "" : "none";
+                });
+            });
+        })();
+    </script>
+}

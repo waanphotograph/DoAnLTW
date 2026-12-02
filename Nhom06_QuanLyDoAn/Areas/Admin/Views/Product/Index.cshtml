@@ -1,0 +1,249 @@
+﻿@model IEnumerable<Nhom06_QuanLyDoAn.Models.SanPham>
+
+@{
+    ViewData["Title"] = "Quản lý sản phẩm";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    var categories = Model
+        .Where(x => !string.IsNullOrWhiteSpace(x.DanhMuc?.TenDanhMuc))
+        .Select(x => x.DanhMuc!.TenDanhMuc)
+        .Distinct()
+        .OrderBy(x => x)
+        .ToList();
+}
+
+<div class="container mt-4">
+    <h2 class="mb-3">Quản lý Sản phẩm</h2>
+
+    <!-- Hàng tìm kiếm chính + nút Thêm -->
+    <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mb-3">
+        <div class="input-group flex-grow-1" style="max-width: 750px;">
+            <span class="input-group-text bg-white">
+                <i class="bi bi-search"></i>
+            </span>
+            <input type="text" id="productSearch" class="form-control" placeholder="Tìm kiếm sản phẩm..." />
+        </div>
+
+        <a asp-action="Create" class="btn btn-add-orange flex-shrink-0">
+            + Thêm sản phẩm mới
+        </a>
+    </div>
+
+    <!-- Dải lọc nhanh + nút mở rộng bộ lọc -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2" id="quickFilterStrip">
+            <button type="button" class="btn btn-sm btn-add-orange quick-filter-btn active" data-filter="all">
+                Tất cả
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary quick-filter-btn" data-filter="sale">
+                <i class="bi bi-fire me-1"></i>Sale / Khuyến mãi
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary quick-filter-btn" data-filter="instock">
+                Còn hàng
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary quick-filter-btn" data-filter="outstock">
+                Hết hàng
+            </button>
+
+            @foreach (var cat in categories)
+            {
+                <button type="button" class="btn btn-sm btn-outline-secondary quick-filter-btn" data-category="@cat">
+                    @cat
+                </button>
+            }
+        </div>
+
+        <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilterPanel" aria-expanded="false" aria-controls="advancedFilterPanel">
+            <i class="bi bi-funnel me-1"></i>Bộ lọc
+        </button>
+    </div>
+
+    <!-- Phần mở rộng: Tìm kiếm chức năng lọc / danh mục + chọn danh mục & trạng thái -->
+    <div class="collapse mb-3" id="advancedFilterPanel">
+        <div class="card card-body bg-light border-0 shadow-sm">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label for="filterOptionSearch" class="form-label fw-semibold small mb-1">
+                        Tìm chức năng lọc hoặc danh mục
+                    </label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white"><i class="bi bi-sliders"></i></span>
+                        <input type="text" id="filterOptionSearch" class="form-control" placeholder="Gõ tên danh mục, sale, còn hàng, hết hàng..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="categorySelect" class="form-label fw-semibold small mb-1">
+                        Danh mục
+                    </label>
+                    <select id="categorySelect" class="form-select form-select-sm">
+                        <option value="">-- Tất cả danh mục --</option>
+                        @foreach (var cat in categories)
+                        {
+                            <option value="@cat">@cat</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="button" id="resetFiltersBtn" class="btn btn-sm btn-outline-secondary w-100">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Đặt lại
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <table class="table table-bordered table-striped align-middle" id="productTable">
+        <thead>
+            <tr>
+                <th>Ảnh</th>
+                <th>Tên sản phẩm</th>
+                <th>Danh mục</th>
+                <th>Giá bán</th>
+                <th>Tồn kho</th>
+                <th style="width: 150px;">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                var isSale = "false";
+                var imgSrc = !string.IsNullOrEmpty(item.AnhSanPham) && item.AnhSanPham.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                    ? item.AnhSanPham
+                    : Url.Content("~/images/products/" + (item.AnhSanPham ?? "no-image.jpg"));
+                <tr data-category="@(item.DanhMuc?.TenDanhMuc ?? "")"
+                    data-stock="@item.SoLuongTon"
+                    data-sale="@isSale">
+                    <td>
+                        <img src="@imgSrc" alt="@item.TenSanPham" style="width: 60px; height: 60px; object-fit: cover;" />
+                    </td>
+                    <td>@item.TenSanPham</td>
+                    <td>@item.DanhMuc?.TenDanhMuc</td>
+                    <td>@item.GiaBan.ToString("N0") đ</td>
+                    <td>@item.SoLuongTon</td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@item.MaSP" class="btn btn-sm btn-warning">Sửa</a>
+                        <a asp-action="Delete" asp-route-id="@item.MaSP" class="btn btn-sm btn-danger">Xóa</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const searchInput = document.getElementById("productSearch");
+            const filterOptionSearch = document.getElementById("filterOptionSearch");
+            const categorySelect = document.getElementById("categorySelect");
+            const resetBtn = document.getElementById("resetFiltersBtn");
+            const quickButtons = document.querySelectorAll(".quick-filter-btn");
+            const rows = document.querySelectorAll("#productTable tbody tr");
+
+            let activeQuickType = "all";
+            let activeQuickCategory = "";
+
+            function setQuickButtonActive(targetBtn) {
+                quickButtons.forEach(btn => {
+                    btn.classList.remove("active", "btn-add-orange");
+                    btn.classList.add("btn-outline-secondary");
+                });
+                if (targetBtn) {
+                    targetBtn.classList.remove("btn-outline-secondary");
+                    targetBtn.classList.add("active", "btn-add-orange");
+                }
+            }
+
+            function applyTableFilters() {
+                const keyword = (searchInput?.value || "").trim().toLowerCase();
+                const selectedCategory = (categorySelect?.value || activeQuickCategory || "").toLowerCase();
+
+                rows.forEach(row => {
+                    const rowText = row.textContent.toLowerCase();
+                    const rowCategory = (row.dataset.category || "").toLowerCase();
+                    const stock = parseInt(row.dataset.stock || "0", 10);
+                    const isSale = row.dataset.sale === "true";
+
+                    let matchQuick = true;
+                    if (activeQuickType === "sale") matchQuick = isSale;
+                    else if (activeQuickType === "instock") matchQuick = stock > 0;
+                    else if (activeQuickType === "outstock") matchQuick = stock <= 0;
+
+                    const matchCategory = !selectedCategory || rowCategory === selectedCategory;
+                    const matchKeyword = !keyword || rowText.includes(keyword);
+
+                    row.style.display = (matchQuick && matchCategory && matchKeyword) ? "" : "none";
+                });
+            }
+
+            quickButtons.forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const filterType = this.dataset.filter || "";
+                    const catValue = this.dataset.category || "";
+
+                    if (catValue) {
+                        activeQuickType = "all";
+                        activeQuickCategory = catValue;
+                        if (categorySelect) categorySelect.value = catValue;
+                    } else {
+                        activeQuickType = filterType || "all";
+                        activeQuickCategory = "";
+                        if (categorySelect) categorySelect.value = "";
+                    }
+
+                    setQuickButtonActive(this);
+                    applyTableFilters();
+                });
+            });
+
+            categorySelect?.addEventListener("change", function () {
+                activeQuickCategory = this.value;
+                if (!this.value && activeQuickType === "all") {
+                    const allBtn = document.querySelector('.quick-filter-btn[data-filter="all"]');
+                    setQuickButtonActive(allBtn);
+                } else {
+                    quickButtons.forEach(btn => {
+                        btn.classList.remove("active", "btn-add-orange");
+                        btn.classList.add("btn-outline-secondary");
+                    });
+                }
+                applyTableFilters();
+            });
+
+            searchInput?.addEventListener("input", applyTableFilters);
+
+            filterOptionSearch?.addEventListener("input", function () {
+                const q = this.value.trim().toLowerCase();
+
+                quickButtons.forEach(btn => {
+                    if (btn.dataset.filter === "all") return;
+                    const label = btn.textContent.trim().toLowerCase();
+                    btn.style.display = (!q || label.includes(q)) ? "" : "none";
+                });
+
+                if (categorySelect) {
+                    Array.from(categorySelect.options).forEach((opt, idx) => {
+                        if (idx === 0) return;
+                        opt.hidden = Boolean(q) && !opt.text.toLowerCase().includes(q);
+                    });
+                }
+            });
+
+            resetBtn?.addEventListener("click", function () {
+                if (searchInput) searchInput.value = "";
+                if (filterOptionSearch) {
+                    filterOptionSearch.value = "";
+                    filterOptionSearch.dispatchEvent(new Event("input"));
+                }
+                if (categorySelect) categorySelect.value = "";
+                activeQuickType = "all";
+                activeQuickCategory = "";
+                const allBtn = document.querySelector('.quick-filter-btn[data-filter="all"]');
+                setQuickButtonActive(allBtn);
+                applyTableFilters();
+            });
+        })();
+    </script>
+}
