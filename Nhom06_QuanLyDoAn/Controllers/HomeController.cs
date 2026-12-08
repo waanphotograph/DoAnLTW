@@ -17,21 +17,29 @@ namespace Nhom06_QuanLyDoAn.Controllers
         {
             ViewBag.Categories = _context.DanhMucs.ToList();
             ViewBag.CurrentCategory = categoryId;
+
+            search = search?.Trim();
             ViewBag.Search = search;
 
-            var products = _context.SanPhams.Include(p => p.DanhMuc).AsQueryable();
+            var products = _context.SanPhams
+                .Include(p => p.DanhMuc)
+                .AsQueryable();
 
             if (categoryId.HasValue)
             {
                 products = products.Where(p => p.MaDM == categoryId.Value);
             }
 
-            if (!string.IsNullOrEmpty(search))
+            if (!string.IsNullOrWhiteSpace(search))
             {
-                products = products.Where(p => EF.Functions.ILike(p.TenSanPham, $"%{search}%"));
+                products = products.Where(p =>
+                    EF.Functions.ILike(p.TenSanPham, $"%{search}%") ||
+                    (p.DanhMuc != null &&
+                     EF.Functions.ILike(p.DanhMuc.TenDanhMuc, $"%{search}%"))
+                );
             }
 
-            return View(products.ToList());
+            return View(products.OrderByDescending(p => p.MaSP).ToList());
         }
 
         public IActionResult Products(string? category, string? q, string? sort)

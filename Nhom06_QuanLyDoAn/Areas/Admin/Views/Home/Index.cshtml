@@ -1,8 +1,340 @@
-﻿@{
+﻿
+@using System.Text.Json
+
+@{
     ViewData["Title"] = "Tổng quan";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    var tongDoanhThu = (decimal)(ViewBag.TongDoanhThu ?? 0m);
+    var doanhThuHomNay = (decimal)(ViewBag.DoanhThuHomNay ?? 0m);
+    var doanhThuThang = (decimal)(ViewBag.DoanhThuThang ?? 0m);
 }
 
-<div class="container mt-4">
-    <h2>Tổng quan</h2>
+<div class="admin-dashboard">
+
+    <!-- TIÊU ĐỀ -->
+    <div class="dashboard-heading">
+        <div>
+            <h2>Tổng quan</h2>
+            <p>Chào mừng bạn đến với hệ thống quản lý FreshMart.</p>
+        </div>
+
+        <div class="dashboard-date">
+            <i class="bi bi-calendar3"></i>
+            @DateTime.Now.ToString("dd/MM/yyyy")
+        </div>
+    </div>
+
+    <!-- THỐNG KÊ NHANH -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-xl-3 col-md-6">
+            <div class="dashboard-card">
+                <div class="dashboard-card-icon orange">
+                    <i class="bi bi-currency-dollar"></i>
+                </div>
+
+                <div>
+                    <div class="dashboard-label">Tổng doanh thu</div>
+                    <div class="dashboard-number">
+                        @tongDoanhThu.ToString("N0")đ
+                    </div>
+                    <small>Đơn hàng hoàn thành</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="dashboard-card">
+                <div class="dashboard-card-icon blue">
+                    <i class="bi bi-receipt"></i>
+                </div>
+
+                <div>
+                    <div class="dashboard-label">Tổng đơn hàng</div>
+                    <div class="dashboard-number">
+                        @ViewBag.TongDonHang
+                    </div>
+                    <small>Tất cả đơn hàng</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="dashboard-card">
+                <div class="dashboard-card-icon yellow">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+
+                <div>
+                    <div class="dashboard-label">Chờ duyệt</div>
+                    <div class="dashboard-number">
+                        @ViewBag.DonChoDuyet
+                    </div>
+                    <small>Đơn hàng cần xử lý</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="dashboard-card">
+                <div class="dashboard-card-icon green">
+                    <i class="bi bi-people"></i>
+                </div>
+
+                <div>
+                    <div class="dashboard-label">Khách hàng</div>
+                    <div class="dashboard-number">
+                        @ViewBag.TongKhachHang
+                    </div>
+                    <small>Tài khoản khách hàng</small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DOANH THU VÀ THỐNG KÊ -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-lg-8">
+            <div class="dashboard-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h5>Thống kê doanh thu</h5>
+                        <p>Doanh thu 7 ngày gần nhất</p>
+                    </div>
+
+                    <span class="panel-icon">
+                        <i class="bi bi-bar-chart-line"></i>
+                    </span>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="dashboard-panel h-100">
+                <div class="panel-heading">
+                    <div>
+                        <h5>Tình trạng đơn hàng</h5>
+                        <p>Tổng quan xử lý đơn</p>
+                    </div>
+                </div>
+
+                <div class="order-stat-list">
+
+                    <div class="order-stat-item">
+                        <span>
+                            <i class="bi bi-circle-fill text-warning"></i>
+                            Chờ duyệt
+                        </span>
+                        <strong>@ViewBag.DonChoDuyet</strong>
+                    </div>
+
+                    <div class="order-stat-item">
+                        <span>
+                            <i class="bi bi-circle-fill text-info"></i>
+                            Đang giao
+                        </span>
+                        <strong>@ViewBag.DonDangGiao</strong>
+                    </div>
+
+                    <div class="order-stat-item">
+                        <span>
+                            <i class="bi bi-circle-fill text-success"></i>
+                            Hoàn thành
+                        </span>
+                        <strong>@ViewBag.DonHoanThanh</strong>
+                    </div>
+
+                    <div class="order-stat-item">
+                        <span>
+                            <i class="bi bi-circle-fill text-danger"></i>
+                            Đã hủy
+                        </span>
+                        <strong>
+                            @_contextDummy()
+                        </strong>
+                    </div>
+
+                </div>
+
+                <div class="dashboard-extra">
+                    <div>
+                        <span>Doanh thu hôm nay</span>
+                        <strong>@doanhThuHomNay.ToString("N0")đ</strong>
+                    </div>
+
+                    <div>
+                        <span>Doanh thu tháng này</span>
+                        <strong>@doanhThuThang.ToString("N0")đ</strong>
+                    </div>
+
+                    <div>
+                        <span>Sản phẩm</span>
+                        <strong>@ViewBag.TongSanPham</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ĐƠN HÀNG MỚI NHẤT -->
+    <div class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <h5>Đơn hàng mới nhất</h5>
+                <p>Danh sách 5 đơn hàng vừa được đặt</p>
+            </div>
+
+            <a asp-area="Admin"
+               asp-controller="Order"
+               asp-action="Index"
+               class="btn btn-view-all">
+                Xem tất cả
+                <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table dashboard-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Ngày đặt</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (ViewBag.DonHangMoi != null &&
+                         ((IEnumerable<Nhom06_QuanLyDoAn.Models.DonHang>)ViewBag.DonHangMoi).Any())
+                    {
+                        foreach (var don in (IEnumerable<Nhom06_QuanLyDoAn.Models.DonHang>)ViewBag.DonHangMoi)
+                        {
+                            var badgeClass = don.TrangThaiDonHang switch
+                            {
+                                "Chờ duyệt" => "status-pending",
+                                "Đang giao" => "status-shipping",
+                                "Hoàn thành" => "status-completed",
+                                "Đã hủy" => "status-cancelled",
+                                _ => "status-pending"
+                            };
+
+                            <tr>
+                                <td class="fw-bold">#@don.MaDH</td>
+
+                                <td>
+                                    @(don.TaiKhoan?.HoTen ?? don.TenNguoiNhan)
+                                </td>
+
+                                <td>
+                                    @don.NgayDat.ToString("dd/MM/yyyy HH:mm")
+                                </td>
+
+                                <td class="fw-semibold text-danger">
+                                    @don.TongThanhToan.ToString("N0")đ
+                                </td>
+
+                                <td>
+                                    <span class="order-status @badgeClass">
+                                        @don.TrangThaiDonHang
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <a asp-area="Admin"
+                                       asp-controller="Order"
+                                       asp-action="Details"
+                                       asp-route-id="@don.MaDH"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                        Xem
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                Chưa có đơn hàng nào.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        const labels = @Html.Raw(ViewBag.NhanNgay ?? "[]");
+        const revenueData = @Html.Raw(ViewBag.DuLieuDoanhThu ?? "[]");
+
+        const chartElement = document.getElementById('revenueChart');
+
+        if (chartElement) {
+            new Chart(chartElement, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Doanh thu (VNĐ)',
+                        data: revenueData,
+                        backgroundColor: '#f47721',
+                        borderRadius: 7,
+                        maxBarThickness: 38
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.raw.toLocaleString('vi-VN') + ' đ';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString('vi-VN');
+                                }
+                            },
+                            grid: {
+                                color: '#f0f0f0'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}
