@@ -27,7 +27,7 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
         public IActionResult Create()
         {
             ViewBag.MaDM = new SelectList(_context.DanhMucs, "MaDM", "TenDanhMuc");
-            return View();
+            return View(new SanPham());
         }
 
         [HttpPost]

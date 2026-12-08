@@ -1,20 +1,25 @@
 ﻿@model List<Nhom06_QuanLyDoAn.Models.CartItem>
+
 @{
     Layout = "~/Views/Shared/_UserLayout.cshtml";
     ViewData["Title"] = "Giỏ hàng";
-    decimal grandTotal = Model != null ? Model.Sum(x => x.GiaBan * x.SoLuong) : 0;
+
+    decimal grandTotal = Model != null
+        ? Model.Sum(x => x.GiaBan * x.SoLuong)
+        : 0;
 }
 
 <section class="container page-container">
     <div class="breadcrumb-line">
-        <a asp-controller="Home" asp-action="Index">Trang chủ</a> / Giỏ hàng
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        / Giỏ hàng
     </div>
 
     <div class="page-heading">
         <div>
             <span class="eyebrow">ĐƠN HÀNG CỦA BẠN</span>
             <h1>Giỏ hàng</h1>
-            <p>Kiểm tra sản phẩm trước khi tiến hành đặt hàng.</p>
+            <p>Kiểm tra và điều chỉnh sản phẩm trước khi đặt hàng.</p>
         </div>
     </div>
 
@@ -24,57 +29,170 @@
             <div class="emoji">🛒</div>
             <h4>Giỏ hàng của bạn đang trống</h4>
             <p>Hãy chọn thêm vài sản phẩm tươi ngon vào giỏ nhé.</p>
-            <a asp-controller="Home" asp-action="Products" class="btn btn-brand rounded-pill px-4">Tiếp tục mua sắm</a>
+
+            <a asp-controller="Home"
+               asp-action="Products"
+               class="btn btn-brand rounded-pill px-4">
+                Tiếp tục mua sắm
+            </a>
         </div>
     }
     else
     {
         <div class="row g-4">
+
+            <!-- DANH SÁCH SẢN PHẨM -->
             <div class="col-lg-8">
-                <div class="table-responsive bg-white rounded-4 p-3 shadow-sm">
-                    <table class="table align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Sản phẩm</th>
-                                <th>Đơn giá</th>
-                                <th>Số lượng</th>
-                                <th>Thành tiền</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in Model)
-                            {
-                                var imgSrc = !string.IsNullOrEmpty(item.AnhSanPham) && item.AnhSanPham.StartsWith("http", StringComparison.OrdinalIgnoreCase)
-                                    ? item.AnhSanPham
-                                    : Url.Content("~/images/products/" + (item.AnhSanPham ?? "no-image.jpg"));
-                                <tr>
-                                    <td>
-                                        <div class="d-flex align-items-center gap-3">
-                                            <img src="@imgSrc" alt="@item.TenSanPham"
-                                                 style="width: 60px; height: 60px; object-fit: cover; border-radius: 10px;" />
-                                            <span class="fw-semibold">@item.TenSanPham</span>
+                <div class="bg-white rounded-4 p-3 shadow-sm">
+
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5 class="fw-bold mb-0">
+                            Sản phẩm trong giỏ
+                        </h5>
+
+                        <span class="text-muted">
+                            @Model.Sum(x => x.SoLuong) sản phẩm
+                        </span>
+                    </div>
+
+                    @foreach (var item in Model)
+                    {
+                        var imgSrc = !string.IsNullOrEmpty(item.AnhSanPham)
+                            && item.AnhSanPham.StartsWith("http",
+                            StringComparison.OrdinalIgnoreCase)
+                            ? item.AnhSanPham
+                            : Url.Content("~/images/products/" +
+                            (item.AnhSanPham ?? "no-image.jpg"));
+
+                        <div class="cart-product-item">
+                            <div class="row align-items-center g-3">
+
+                                <!-- Hình ảnh và tên -->
+                                <div class="col-12 col-md-5">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="@imgSrc"
+                                             alt="@item.TenSanPham"
+                                             class="cart-product-image" />
+
+                                        <div>
+                                            <div class="fw-semibold">
+                                                @item.TenSanPham
+                                            </div>
+
+                                            <div class="text-muted small">
+                                                @item.GiaBan.ToString("N0")đ
+                                            </div>
                                         </div>
-                                    </td>
-                                    <td>@item.GiaBan.ToString("N0")đ</td>
-                                    <td>@item.SoLuong</td>
-                                    <td class="fw-bold text-success">@((item.GiaBan * item.SoLuong).ToString("N0"))đ</td>
-                                    <td>
-                                        <a asp-controller="Cart" asp-action="Remove" asp-route-id="@item.MaSP"
-                                           class="btn btn-sm btn-outline-danger">Xóa</a>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+                                    </div>
+                                </div>
+
+                                <!-- Đơn giá -->
+                                <div class="col-4 col-md-2">
+                                    <small class="text-muted d-block">
+                                        Đơn giá
+                                    </small>
+
+                                    <strong>
+                                        @item.GiaBan.ToString("N0")đ
+                                    </strong>
+                                </div>
+
+                                <!-- Tăng giảm số lượng -->
+                                <div class="col-4 col-md-3">
+                                    <small class="text-muted d-block mb-1">
+                                        Số lượng
+                                    </small>
+
+                                    <div class="quantity-control">
+
+                                        <!-- Giảm số lượng -->
+                                        <form asp-controller="Cart"
+                                              asp-action="UpdateQuantity"
+                                              method="post">
+
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@item.MaSP" />
+
+                                            <button type="submit"
+                                                    name="quantity"
+                                                    value="@(item.SoLuong - 1)"
+                                                    class="quantity-btn"
+                                                    title="Giảm số lượng">
+                                                −
+                                            </button>
+                                        </form>
+
+                                        <span class="quantity-number">
+                                            @item.SoLuong
+                                        </span>
+
+                                        <!-- Tăng số lượng -->
+                                        <form asp-controller="Cart"
+                                              asp-action="UpdateQuantity"
+                                              method="post">
+
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@item.MaSP" />
+
+                                            <button type="submit"
+                                                    name="quantity"
+                                                    value="@(item.SoLuong + 1)"
+                                                    class="quantity-btn"
+                                                    title="Tăng số lượng">
+                                                +
+                                            </button>
+                                        </form>
+
+                                    </div>
+                                </div>
+
+                                <!-- Thành tiền và xóa -->
+                                <div class="col-4 col-md-2 text-end">
+                                    <small class="text-muted d-block">
+                                        Thành tiền
+                                    </small>
+
+                                    <strong class="text-danger">
+                                        @((item.GiaBan * item.SoLuong).ToString("N0"))đ
+                                    </strong>
+
+                                    <div class="mt-2">
+                                        <a asp-controller="Cart"
+                                           asp-action="Remove"
+                                           asp-route-id="@item.MaSP"
+                                           class="cart-remove">
+                                            <i class="bi bi-trash"></i>
+                                            Xóa
+                                        </a>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    }
+
+                    <div class="pt-3">
+                        <a asp-controller="Home"
+                           asp-action="Products"
+                           class="btn btn-outline-secondary rounded-pill">
+                            <i class="bi bi-arrow-left"></i>
+                            Tiếp tục mua sắm
+                        </a>
+                    </div>
                 </div>
             </div>
 
+            <!-- TÓM TẮT ĐƠN HÀNG -->
             <div class="col-lg-4">
                 <div class="bg-white rounded-4 p-4 shadow-sm"
                      id="checkoutSummary"
                      data-subtotal="@grandTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)">
-                    <h5 class="mb-3">Tóm tắt đơn hàng</h5>
+
+                    <h5 class="mb-3 fw-bold">
+                        Tóm tắt đơn hàng
+                    </h5>
 
                     @if (TempData["Error"] != null)
                     {
@@ -95,14 +213,18 @@
 
                     <div class="d-flex justify-content-between mb-2">
                         <span>Phí vận chuyển:</span>
-                        <strong class="text-success" id="shippingText">Chưa xác định</strong>
+                        <strong class="text-success" id="shippingText">
+                            Chưa xác định
+                        </strong>
                     </div>
 
                     <hr />
 
                     <div class="d-flex justify-content-between mb-3">
                         <strong>Tổng thanh toán:</strong>
-                        <strong class="fs-5 text-danger" id="grandTotalText">
+
+                        <strong class="fs-5 text-danger"
+                                id="grandTotalText">
                             @grandTotal.ToString("N0")đ
                         </strong>
                     </div>
@@ -114,8 +236,13 @@
 
                         @Html.AntiForgeryToken()
 
-                        <input type="hidden" name="deliveryLatitude" id="deliveryLatitude" />
-                        <input type="hidden" name="deliveryLongitude" id="deliveryLongitude" />
+                        <input type="hidden"
+                               name="deliveryLatitude"
+                               id="deliveryLatitude" />
+
+                        <input type="hidden"
+                               name="deliveryLongitude"
+                               id="deliveryLongitude" />
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">
@@ -129,7 +256,6 @@
                                    pattern="(03|05|07|08|09)[0-9]{8}"
                                    minlength="10"
                                    maxlength="10"
-                                   title="Nhập số điện thoại Việt Nam gồm 10 chữ số."
                                    required />
                         </div>
 
@@ -200,6 +326,7 @@
                                 class="btn btn-brand w-100 rounded-pill py-2"
                                 id="checkoutButton"
                                 disabled>
+                            <i class="bi bi-bag-check"></i>
                             Tiến hành đặt hàng
                         </button>
                     </form>
@@ -210,5 +337,6 @@
 </section>
 
 @section Scripts {
-    <script src="~/js/cart-checkout.js" asp-append-version="true"></script>
+    <script src="~/js/cart-checkout.js"
+            asp-append-version="true"></script>
 }
