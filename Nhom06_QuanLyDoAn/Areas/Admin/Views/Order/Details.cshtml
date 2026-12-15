@@ -5,82 +5,125 @@
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Chi tiết Đơn hàng #@Model.MaDH</h2>
-        <a asp-action="Index" class="btn btn-secondary">Quay lại danh sách</a>
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="page-heading mb-0">Chi tiết Đơn hàng #@Model.MaDH</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-box-arrow-right me-1"></i>Thoát
+        </a>
     </div>
 
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success">@TempData["Success"]</div>
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
     }
 
-    <div class="row mb-4">
+    <div class="row g-3 mb-3">
         <div class="col-md-6">
-            <div class="card">
-                <div class="card-header fw-bold">Thông tin khách hàng</div>
-                <div class="card-body">
-                    <p><strong>Họ tên:</strong> @(Model.TaiKhoan?.HoTen ?? Model.TenNguoiNhan)</p>
-                    <p><strong>Số điện thoại:</strong> @Model.SdtNguoiNhan</p>
-                    <p><strong>Địa chỉ giao:</strong> @Model.DiaChiGiaoHang</p>
-                    <p><strong>Khoảng cách:</strong> @Model.KhoangCachKm km (Phí ship: @Model.PhiVanChuyen.ToString("N0") đ)</p>
-                    <p><strong>Thanh toán:</strong> @Model.PhuongThucThanhToan (@Model.TrangThaiThanhToan)</p>
-                    <p><strong>Ngày đặt:</strong> @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</p>
-                </div>
+            <div class="content-panel h-100">
+                <h5 class="page-heading border-bottom pb-2 mb-3">Thông tin khách hàng &amp; giao nhận</h5>
+                <p class="mb-1"><strong>Người nhận:</strong> @Model.TenNguoiNhan</p>
+                <p class="mb-1"><strong>Tài khoản đặt:</strong> @(Model.TaiKhoan?.HoTen ?? Model.TaiKhoan?.TenDangNhap ?? $"Mã TK #{Model.MaTK}")</p>
+                <p class="mb-1"><strong>Số điện thoại:</strong> @Model.SdtNguoiNhan</p>
+                <p class="mb-1"><strong>Địa chỉ giao:</strong> @Model.DiaChiGiaoHang</p>
+                <p class="mb-1"><strong>Khoảng cách:</strong> @Model.KhoangCachKm km (Phí ship: @Model.PhiVanChuyen.ToString("N0") đ)</p>
+                <p class="mb-1"><strong>Thanh toán:</strong> @Model.PhuongThucThanhToan (@Model.TrangThaiThanhToan)</p>
+                <p class="mb-1"><strong>Ngày đặt:</strong> @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</p>
+                <p class="mb-0"><strong>Ghi chú:</strong> @(string.IsNullOrWhiteSpace(Model.GhiChu) ? "-" : Model.GhiChu)</p>
             </div>
         </div>
 
         <div class="col-md-6">
-            <div class="card">
-                <div class="card-header fw-bold">Cập nhật trạng thái đơn hàng</div>
-                <div class="card-body">
-                    <p>Trạng thái hiện tại: <strong class="text-primary">@Model.TrangThaiDonHang</strong></p>
-                    <form asp-action="UpdateStatus" method="post" class="d-flex gap-2">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@Model.MaDH" />
-                        <select name="status" class="form-select">
-                            <option value="Chờ duyệt" selected="@(Model.TrangThaiDonHang == "Chờ duyệt")">Chờ duyệt</option>
-                            <option value="Đang giao" selected="@(Model.TrangThaiDonHang == "Đang giao")">Đang giao</option>
-                            <option value="Hoàn thành" selected="@(Model.TrangThaiDonHang == "Hoàn thành")">Hoàn thành</option>
-                            <option value="Đã hủy" selected="@(Model.TrangThaiDonHang == "Đã hủy")">Đã hủy</option>
-                        </select>
-                        <button type="submit" class="btn btn-success">Cập nhật</button>
-                    </form>
-                </div>
+            <div class="content-panel h-100">
+                <h5 class="page-heading border-bottom pb-2 mb-3">Cập nhật trạng thái đơn hàng</h5>
+                <p class="mb-3">
+                    Trạng thái hiện tại:
+                    <strong class="text-primary">@Model.TrangThaiDonHang</strong>
+                </p>
+
+                <form asp-action="UpdateStatus" method="post" class="d-flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.MaDH" />
+                    <select name="status" class="form-select">
+                        <option value="Chờ duyệt" selected="@(Model.TrangThaiDonHang == "Chờ duyệt")">Chờ duyệt</option>
+                        <option value="Đang giao" selected="@(Model.TrangThaiDonHang == "Đang giao")">Đang giao</option>
+                        <option value="Hoàn thành" selected="@(Model.TrangThaiDonHang == "Hoàn thành")">Hoàn thành</option>
+                        <option value="Đã hủy" selected="@(Model.TrangThaiDonHang == "Đã hủy")">Đã hủy</option>
+                    </select>
+                    <button type="submit" class="btn btn-custom-green flex-shrink-0">Cập nhật</button>
+                </form>
+
+                @if (Model.TrangThaiDonHang == "Hoàn thành")
+                {
+                    <small class="text-muted d-block mt-2">Đơn hàng đã hoàn thành nên trạng thái đã được chốt.</small>
+                }
             </div>
         </div>
     </div>
 
-    <h4>Danh sách sản phẩm trong đơn</h4>
-    <table class="table table-bordered align-middle">
-        <thead>
-            <tr>
-                <th>Sản phẩm</th>
-                <th>Đơn giá</th>
-                <th>Số lượng</th>
-                <th>Thành tiền</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (Model.ChiTietDonHangs != null)
-            {
-                foreach (var detail in Model.ChiTietDonHangs)
-                {
+    <div class="content-panel w-100">
+        <h5 class="page-heading border-bottom pb-2 mb-3">Danh sách sản phẩm trong đơn</h5>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle admin-table mb-0">
+                <thead>
                     <tr>
-                        <td>@detail.SanPham?.TenSanPham</td>
-                        <td>@detail.DonGiaBan.ToString("N0") đ</td>
-                        <td>@detail.SoLuong</td>
-                        <td>@((detail.SoLuong * detail.DonGiaBan).ToString("N0")) đ</td>
+                        <th>Sản phẩm</th>
+                        <th style="width: 150px;">Đơn giá</th>
+                        <th style="width: 110px;">Số lượng</th>
+                        <th style="width: 170px;">Thành tiền</th>
                     </tr>
-                }
-            }
-        </tbody>
-        <tfoot>
-            <tr>
-                <td colspan="3" class="text-end fw-bold">Tổng thanh toán:</td>
-                <td class="fw-bold text-danger fs-5">@Model.TongThanhToan.ToString("N0") đ</td>
-            </tr>
-        </tfoot>
-    </table>
+                </thead>
+                <tbody>
+                    @if (Model.ChiTietDonHangs != null && Model.ChiTietDonHangs.Any())
+                    {
+                        foreach (var detail in Model.ChiTietDonHangs)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@(detail.SanPham?.TenSanPham ?? $"Mã SP #{detail.MaSP}")</td>
+                                <td>@detail.DonGiaBan.ToString("N0") đ</td>
+                                <td>@detail.SoLuong</td>
+                                <td class="fw-semibold">@((detail.SoLuong * detail.DonGiaBan).ToString("N0")) đ</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">Không có chi tiết sản phẩm.</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-end">Tạm tính:</td>
+                        <td>@Model.TamTinh.ToString("N0") đ</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="text-end">
+                            Giảm giá@(Model.KhuyenMai != null ? $" ({Model.KhuyenMai.MaCode})" : ""):
+                        </td>
+                        <td>-@Model.TienGiam.ToString("N0") đ</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="text-end">Phí vận chuyển:</td>
+                        <td>@Model.PhiVanChuyen.ToString("N0") đ</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" class="text-end fw-bold">Tổng thanh toán:</td>
+                        <td class="fw-bold text-danger fs-6">@Model.TongThanhToan.ToString("N0") đ</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
 </div>

@@ -1,26 +1,78 @@
 ﻿@model Nhom06_QuanLyDoAn.Models.DanhMuc
+@using Nhom06_QuanLyDoAn.Models
 
 @{
     ViewData["Title"] = "Thêm danh mục";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var parentCategories = ViewBag.ParentCategories as List<DanhMuc> ?? new List<DanhMuc>();
+    var selectedParentName = ViewBag.SelectedParentName as string ?? "";
 }
 
-<div class="container mt-4">
-    <h2>Thêm Danh mục mới</h2>
-    <form asp-action="Create" method="post">
-        @Html.AntiForgeryToken()
-        <div class="mb-3">
-            <label class="form-label">Tên danh mục</label>
-            <input asp-for="TenDanhMuc" class="form-control" required />
-            <span asp-validation-for="TenDanhMuc" class="text-danger"></span>
-        </div>
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="page-heading mb-0">Thêm Danh mục mới</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-box-arrow-right me-1"></i>Thoát
+        </a>
+    </div>
 
-        <div class="mb-3">
-            <label class="form-label">Mô tả</label>
-            <textarea asp-for="MoTa" class="form-control" rows="3"></textarea>
-        </div>
+    <div class="content-panel w-100">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            <span asp-validation-for="MaDanhMucCha" class="text-danger d-block mb-2"></span>
 
-        <button type="submit" class="btn btn-success">Lưu lại</button>
-        <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-    </form>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="TenDanhMuc" class="form-label">Tên danh mục</label>
+                    <input asp-for="TenDanhMuc" class="form-control" required />
+                    <span asp-validation-for="TenDanhMuc" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="createParentCategoryInput" class="form-label">Danh mục cha (tùy chọn)</label>
+                    <input id="createParentCategoryInput"
+                           name="parentCategoryName"
+                           list="createParentCategoryDatalist"
+                           value="@selectedParentName"
+                           class="form-control"
+                           placeholder="Để trống nếu là danh mục gốc hoặc chọn/gõ tên danh mục cha..."
+                           autocomplete="off" />
+                    <datalist id="createParentCategoryDatalist">
+                        @foreach (var dm in parentCategories)
+                        {
+                            <option value="@dm.TenDanhMuc"></option>
+                        }
+                    </datalist>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ThuTuHienThi" class="form-label">Thứ tự hiển thị</label>
+                    <input asp-for="ThuTuHienThi" type="number" class="form-control" required />
+                    <span asp-validation-for="ThuTuHienThi" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label d-block">Trạng thái</label>
+                    <div class="form-check form-check-inline mt-1">
+                        <input class="form-check-input" type="radio" asp-for="TrangThai" id="ttCatCreateActive" value="true" checked />
+                        <label class="form-check-label" for="ttCatCreateActive">Đang hoạt động</label>
+                    </div>
+                    <div class="form-check form-check-inline mt-1">
+                        <input class="form-check-input" type="radio" asp-for="TrangThai" id="ttCatCreateInactive" value="false" />
+                        <label class="form-check-label" for="ttCatCreateInactive">Ngừng hoạt động</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="MoTa" class="form-label">Mô tả</label>
+                <textarea asp-for="MoTa" class="form-control" rows="3"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-custom-green">Lưu lại</button>
+        </form>
+    </div>
 </div>
