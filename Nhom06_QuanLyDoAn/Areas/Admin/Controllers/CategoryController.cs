@@ -1,10 +1,12 @@
 ﻿using Nhom06_QuanLyDoAn.Data;
 using Nhom06_QuanLyDoAn.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = "Admin,NhanVien")]
     public class CategoryController : Controller
     {
         private readonly ApplicationDbContext _context;
