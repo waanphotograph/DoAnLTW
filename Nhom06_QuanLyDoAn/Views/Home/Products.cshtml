@@ -3,7 +3,6 @@
     Layout = "~/Views/Shared/_UserLayout.cshtml";
     ViewData["Title"] = "Sản phẩm";
 
-    var selectedCategoryId = (ViewBag.SelectedCategoryId as int?)?.ToString() ?? Context.Request.Query["categoryId"].ToString();
     var categories = ViewBag.Categories as List<Nhom06_QuanLyDoAn.Models.DanhMuc>;
     var selectedCategoryId = (ViewBag.SelectedCategoryId as int?)?.ToString() ?? Context.Request.Query["categoryId"].ToString();
     var selectedCategory = ViewBag.SelectedCategoryName as string ?? Context.Request.Query["category"].ToString();
