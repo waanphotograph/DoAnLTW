@@ -1,13 +1,15 @@
 @using System.Text.Json
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.Caching.Memory
 @using Nhom06_QuanLyDoAn.Data
 @using Nhom06_QuanLyDoAn.Models
 @inject ApplicationDbContext _context
+@inject IMemoryCache _cache
 
 @{
     var fullName = Context.Session.GetString("FullName");
     var role = Context.Session.GetString("Role");
 
-    // Tính tổng số lượng sản phẩm thật trong Giỏ hàng (Session)
     int cartCount = 0;
     var cartJson = Context.Session.GetString("MY_CART");
     if (!string.IsNullOrEmpty(cartJson))
@@ -15,6 +17,17 @@
         var cart = JsonSerializer.Deserialize<List<CartItem>>(cartJson);
         cartCount = cart?.Sum(x => x.SoLuong) ?? 0;
     }
+
+    var danhMucs = _cache.GetOrCreate("ACTIVE_CATEGORIES", entry =>
+    {
+        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+        return _context.DanhMucs
+            .AsNoTracking()
+            .Where(x => x.TrangThai)
+            .OrderBy(x => x.ThuTuHienThi)
+            .ThenBy(x => x.TenDanhMuc)
+            .ToList();
+    }) ?? new List<DanhMuc>();
 }
 <!DOCTYPE html>
 <html lang="vi">

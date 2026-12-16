@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Nhom06_QuanLyDoAn.Data;
 using Nhom06_QuanLyDoAn.Models;
 
@@ -11,10 +12,12 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
     public class CategoryController : AdminBaseController
     {
         private readonly ApplicationDbContext _context;
+        private readonly IMemoryCache _cache;
 
-        public CategoryController(ApplicationDbContext context)
+        public CategoryController(ApplicationDbContext context, IMemoryCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         private List<DanhMuc> GetParentCategoryCandidates(int? excludeId = null)
@@ -171,6 +174,7 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
 
                 _context.DanhMucs.Add(category);
                 _context.SaveChanges();
+                _cache.Remove("ACTIVE_CATEGORIES");
                 TempData["Success"] = "Thêm danh mục thành công!";
                 return RedirectToAction(nameof(Index));
             }
@@ -221,6 +225,7 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
                 existing.TrangThai = category.TrangThai;
 
                 _context.SaveChanges();
+                _cache.Remove("ACTIVE_CATEGORIES");
                 TempData["Success"] = "Cập nhật danh mục thành công!";
                 return RedirectToAction(nameof(Index));
             }
@@ -256,6 +261,7 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
 
                 _context.DanhMucs.Remove(category);
                 _context.SaveChanges();
+                _cache.Remove("ACTIVE_CATEGORIES");
                 TempData["Success"] = "Xóa danh mục thành công!";
             }
 
