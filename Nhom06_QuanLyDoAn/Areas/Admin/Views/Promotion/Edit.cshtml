@@ -1,0 +1,91 @@
+﻿@model Nhom06_QuanLyDoAn.Models.KhuyenMai
+
+@{
+    ViewData["Title"] = "Sửa khuyến mãi";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="page-heading mb-0">Chỉnh sửa Khuyến mãi</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-box-arrow-right me-1"></i>Thoát
+        </a>
+    </div>
+
+    <div class="content-panel w-100">
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            <input type="hidden" asp-for="MaKM" />
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="MaCode" class="form-label">Mã code</label>
+                    <input asp-for="MaCode" class="form-control text-uppercase" required />
+                    <span asp-validation-for="MaCode" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="TenChuongTrinh" class="form-label">Tên chương trình</label>
+                    <input asp-for="TenChuongTrinh" class="form-control" required />
+                    <span asp-validation-for="TenChuongTrinh" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label asp-for="PhanTramGiam" class="form-label">Phần trăm giảm (%)</label>
+                    <input asp-for="PhanTramGiam" type="number" min="1" max="100" class="form-control" required />
+                    <span asp-validation-for="PhanTramGiam" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label asp-for="GiamToiDa" class="form-label">Giảm tối đa (VNĐ)</label>
+                    <input asp-for="GiamToiDa" type="number" min="0" step="1000" class="form-control" required />
+                    <span asp-validation-for="GiamToiDa" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label asp-for="DonToiThieu" class="form-label">Đơn tối thiểu (VNĐ)</label>
+                    <input asp-for="DonToiThieu" type="number" min="0" step="1000" class="form-control" required />
+                    <span asp-validation-for="DonToiThieu" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label asp-for="SoLuongConLai" class="form-label">Số lượng còn lại</label>
+                    <input asp-for="SoLuongConLai" type="number" min="0" class="form-control" required />
+                    <span asp-validation-for="SoLuongConLai" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="NgayBatDau" class="form-label">Ngày bắt đầu</label>
+                    <input asp-for="NgayBatDau" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required />
+                    <span asp-validation-for="NgayBatDau" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="NgayKetThuc" class="form-label">Ngày kết thúc</label>
+                    <input asp-for="NgayKetThuc" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required />
+                    <span asp-validation-for="NgayKetThuc" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label d-block">Trạng thái</label>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" asp-for="TrangThai" id="ttPromoEditActive" value="true" />
+                    <label class="form-check-label" for="ttPromoEditActive">Hoạt động</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" asp-for="TrangThai" id="ttPromoEditInactive" value="false" />
+                    <label class="form-check-label" for="ttPromoEditInactive">Tạm tắt</label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-warning">Cập nhật</button>
+        </form>
+    </div>
+</div>

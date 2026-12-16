@@ -57,6 +57,14 @@
                 @Model.PhiVanChuyen.ToString("N0")đ
             </p>
 
+            @if (Model.TienGiam > 0)
+            {
+                <p>
+                    <strong>Giảm giá Voucher:</strong>
+                    <span class="text-success">-@Model.TienGiam.ToString("N0")đ</span>
+                </p>
+            }
+
             <p>
                 <strong>Phương thức thanh toán:</strong>
                 @(isQR

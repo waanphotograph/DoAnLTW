@@ -9,14 +9,20 @@
     {
         <div class="alert alert-success">@TempData["Success"]</div>
     }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
     @if (ViewBag.Error != null)
     {
         <div class="alert alert-danger">@ViewBag.Error</div>
     }
 
     <form asp-action="Login" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
         <div class="mb-3">
-            <label class="form-label">Tên đăng nhập</label>
+            <label class="form-label">Tên đăng nhập hoặc Email</label>
             <input type="text" name="username" class="form-control" required />
         </div>
         <div class="mb-3">
@@ -25,6 +31,12 @@
         </div>
         <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
     </form>
+
+    <div class="d-grid mt-2">
+        <a asp-action="GoogleLogin" asp-route-returnUrl="@ViewBag.ReturnUrl" class="btn btn-outline-danger">
+            Đăng nhập bằng Google
+        </a>
+    </div>
 
     <div class="text-center mt-3">
         Chưa có tài khoản? <a asp-action="Register">Đăng ký ngay</a>

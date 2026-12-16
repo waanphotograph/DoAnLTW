@@ -1,50 +1,99 @@
 ﻿@model Nhom06_QuanLyDoAn.Models.SanPham
+@using Nhom06_QuanLyDoAn.Models
 
 @{
     ViewData["Title"] = "Sửa sản phẩm";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var danhMucList = ViewBag.DanhMucList as List<DanhMuc> ?? new List<DanhMuc>();
+    var selectedCategoryName = ViewBag.SelectedCategoryName as string ?? "";
     var imgSrc = !string.IsNullOrEmpty(Model.AnhSanPham) && Model.AnhSanPham.StartsWith("http", StringComparison.OrdinalIgnoreCase)
         ? Model.AnhSanPham
         : Url.Content("~/images/products/" + (Model.AnhSanPham ?? "no-image.jpg"));
 }
 
-<div class="container mt-4">
-    <h2>Chỉnh sửa Sản phẩm</h2>
-    <form asp-action="Edit" method="post" enctype="multipart/form-data">
-        @Html.AntiForgeryToken()
-        <input type="hidden" asp-for="MaSP" />
-        <input type="hidden" asp-for="AnhSanPham" />
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="page-heading mb-0">Chỉnh sửa Sản phẩm</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-box-arrow-right me-1"></i>Thoát
+        </a>
+    </div>
 
-        <div class="mb-3">
-            <label class="form-label">Tên sản phẩm</label>
-            <input asp-for="TenSanPham" class="form-control" required />
-        </div>
+    <div class="content-panel w-100">
+        <form asp-action="Edit" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            <span asp-validation-for="MaDM" class="text-danger d-block mb-2"></span>
+            <input type="hidden" asp-for="MaSP" />
+            <input type="hidden" asp-for="AnhSanPham" />
 
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Danh mục</label>
-                <select asp-for="MaDM" asp-items="ViewBag.MaDM" class="form-select"></select>
+            <div class="mb-3">
+                <label asp-for="TenSanPham" class="form-label">Tên sản phẩm</label>
+                <input asp-for="TenSanPham" class="form-control" required />
             </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Đơn vị tính</label>
-                <input asp-for="DonViTinh" class="form-control" required />
-            </div>
-        </div>
 
-        <div class="row">
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Giá nhập (VNĐ)</label>
-                <input asp-for="GiaNhap" type="number" class="form-control" required />
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="editCategoryInput" class="form-label">Danh mục</label>
+                    <input id="editCategoryInput"
+                           name="categoryName"
+                           list="editCategoryDatalist"
+                           value="@selectedCategoryName"
+                           class="form-control"
+                           placeholder="Chọn hoặc gõ tên danh mục..."
+                           autocomplete="off"
+                           required />
+                    <datalist id="editCategoryDatalist">
+                        @foreach (var dm in danhMucList)
+                        {
+                            <option value="@dm.TenDanhMuc"></option>
+                        }
+                    </datalist>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="DonViTinh" class="form-label">Đơn vị tính</label>
+                    <input asp-for="DonViTinh" class="form-control" required />
+                </div>
             </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Giá bán (VNĐ)</label>
-                <input asp-for="GiaBan" type="number" class="form-control" required />
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="GiaNhap" class="form-label">Giá nhập (VNĐ)</label>
+                    <input asp-for="GiaNhap" type="number" step="100" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="GiaBan" class="form-label">Giá bán (VNĐ)</label>
+                    <input asp-for="GiaBan" type="number" step="100" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="SoLuongTon" class="form-label">Số lượng tồn</label>
+                    <input asp-for="SoLuongTon" type="number" class="form-control" required />
+                </div>
             </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Số lượng tồn</label>
-                <input asp-for="SoLuongTon" type="number" class="form-control" required />
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="NgaySanXuat" class="form-label">Ngày sản xuất (NSX)</label>
+                    <input asp-for="NgaySanXuat" type="date" class="form-control" />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="HanSuDung" class="form-label">Hạn sử dụng (HSD)</label>
+                    <input asp-for="HanSuDung" type="date" class="form-control" />
+                </div>
             </div>
-        </div>
+
+            <div class="mb-3">
+                <label class="form-label d-block">Trạng thái</label>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" asp-for="TrangThai" id="ttEditDangBan" value="Đang bán" />
+                    <label class="form-check-label" for="ttEditDangBan">Đang bán</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" asp-for="TrangThai" id="ttEditNgungBan" value="Ngừng bán" />
+                    <label class="form-check-label" for="ttEditNgungBan">Ngừng bán</label>
+                </div>
+            </div>
 
 
         <div class="mb-3">
@@ -53,13 +102,19 @@
             <input type="file" name="imageFile" class="form-control" accept="image/*" />
             <small class="text-muted">Để trống nếu muốn giữ nguyên ảnh cũ.</small>
         </div>
+            <div class="mb-3">
+                <label class="form-label">Hình ảnh hiện tại</label><br />
+                <img src="@imgSrc" alt="@Model.TenSanPham" class="product-thumb mb-2" style="width: 100px; height: 80px;" />
+                <input type="file" name="imageFile" class="form-control" accept="image/*" />
+                <small class="text-muted">Để trống nếu muốn giữ nguyên ảnh cũ.</small>
+            </div>
 
-        <div class="mb-3">
-            <label class="form-label">Mô tả</label>
-            <textarea asp-for="MoTa" class="form-control" rows="3"></textarea>
-        </div>
+            <div class="mb-3">
+                <label asp-for="MoTa" class="form-label">Mô tả</label>
+                <textarea asp-for="MoTa" class="form-control" rows="3"></textarea>
+            </div>
 
-        <button type="submit" class="btn btn-warning">Cập nhật</button>
-        <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-    </form>
+            <button type="submit" class="btn btn-warning">Cập nhật</button>
+        </form>
+    </div>
 </div>

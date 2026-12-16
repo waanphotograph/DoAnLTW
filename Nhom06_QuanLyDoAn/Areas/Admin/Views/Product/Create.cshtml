@@ -1,8 +1,11 @@
 ﻿@model Nhom06_QuanLyDoAn.Models.SanPham
+@using Nhom06_QuanLyDoAn.Models
 
 @{
     ViewData["Title"] = "Thêm sản phẩm";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    var danhMucList = ViewBag.DanhMucList as List<DanhMuc> ?? new List<DanhMuc>();
+    var selectedCategoryName = ViewBag.SelectedCategoryName as string ?? "";
 }
 
 <div class="container mt-4">
@@ -21,25 +24,87 @@
             <div class="col-md-6 mb-3">
                 <label class="form-label">Danh mục</label>
                 <select asp-for="MaDM" asp-items="ViewBag.MaDM" class="form-select"></select>
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Đơn vị tính</label>
-                <input asp-for="DonViTinh" class="form-control" value="Gói" required />
-            </div>
-        </div>
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="page-heading mb-0">Thêm Sản phẩm mới</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-box-arrow-right me-1"></i>Thoát
+        </a>
+    </div>
 
-        <div class="row">
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Giá nhập (VNĐ)</label>
-                <input asp-for="GiaNhap" type="number" class="form-control" required />
+    <div class="content-panel w-100">
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            <span asp-validation-for="MaDM" class="text-danger d-block mb-2"></span>
+
+            <div class="mb-3">
+                <label asp-for="TenSanPham" class="form-label">Tên sản phẩm</label>
+                <input asp-for="TenSanPham" class="form-control" required />
+                <span asp-validation-for="TenSanPham" class="text-danger"></span>
             </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Giá bán (VNĐ)</label>
-                <input asp-for="GiaBan" type="number" class="form-control" required />
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="createCategoryInput" class="form-label">Danh mục</label>
+                    <input id="createCategoryInput"
+                           name="categoryName"
+                           list="createCategoryDatalist"
+                           value="@selectedCategoryName"
+                           class="form-control"
+                           placeholder="Chọn hoặc gõ tên danh mục..."
+                           autocomplete="off"
+                           required />
+                    <datalist id="createCategoryDatalist">
+                        @foreach (var dm in danhMucList)
+                        {
+                            <option value="@dm.TenDanhMuc"></option>
+                        }
+                    </datalist>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="DonViTinh" class="form-label">Đơn vị tính</label>
+                    <input asp-for="DonViTinh" class="form-control" required />
+                </div>
             </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Số lượng tồn</label>
-                <input asp-for="SoLuongTon" type="number" class="form-control" value="10" required />
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="GiaNhap" class="form-label">Giá nhập (VNĐ)</label>
+                    <input asp-for="GiaNhap" type="number" step="100" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="GiaBan" class="form-label">Giá bán (VNĐ)</label>
+                    <input asp-for="GiaBan" type="number" step="100" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="SoLuongTon" class="form-label">Số lượng tồn</label>
+                    <input asp-for="SoLuongTon" type="number" class="form-control" required />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="NgaySanXuat" class="form-label">Ngày sản xuất (NSX)</label>
+                    <input asp-for="NgaySanXuat" type="date" class="form-control" />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="HanSuDung" class="form-label">Hạn sử dụng (HSD)</label>
+                    <input asp-for="HanSuDung" type="date" class="form-control" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label d-block">Trạng thái</label>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" asp-for="TrangThai" id="ttCreateDangBan" value="Đang bán" checked />
+                    <label class="form-check-label" for="ttCreateDangBan">Đang bán</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" asp-for="TrangThai" id="ttCreateNgungBan" value="Ngừng bán" />
+                    <label class="form-check-label" for="ttCreateNgungBan">Ngừng bán</label>
+                </div>
             </div>
         </div>
 
@@ -117,3 +182,18 @@
         })();
     </script>
 }
+
+            <div class="mb-3">
+                <label class="form-label">Hình ảnh sản phẩm</label>
+                <input type="file" name="imageFile" class="form-control" accept="image/*" />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="MoTa" class="form-label">Mô tả</label>
+                <textarea asp-for="MoTa" class="form-control" rows="3"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-custom-green">Lưu lại</button>
+        </form>
+    </div>
+</div>

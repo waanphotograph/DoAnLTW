@@ -5,15 +5,28 @@
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
 }
 
-<div class="container mt-4">
-    <h2 class="text-danger">Xác nhận xóa danh mục</h2>
-    <p>Bạn có chắc chắn muốn xóa danh mục <strong>@Model.TenDanhMuc</strong> không?</p>
-    <p class="text-muted">Mô tả: @Model.MoTa</p>
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="page-heading text-danger mb-0">Xác nhận xóa danh mục</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-box-arrow-right me-1"></i>Thoát
+        </a>
+    </div>
 
-    <form asp-action="Delete" method="post">
-        @Html.AntiForgeryToken()
-        <input type="hidden" asp-for="MaDM" />
-        <button type="submit" class="btn btn-danger">Xác nhận Xóa</button>
-        <a asp-action="Index" class="btn btn-secondary">Hủy</a>
-    </form>
+    <div class="content-panel w-100">
+        <p>Bạn có chắc chắn muốn xóa danh mục <strong>@Model.TenDanhMuc</strong> không?</p>
+        <ul>
+            <li>Mã danh mục: @Model.MaDM</li>
+            <li>Danh mục cha: @(Model.DanhMucCha?.TenDanhMuc ?? "Danh mục gốc")</li>
+            <li>Thứ tự hiển thị: @Model.ThuTuHienThi</li>
+            <li>Trạng thái: @(Model.TrangThai ? "Đang hoạt động" : "Ngừng hoạt động")</li>
+            <li>Mô tả: @(string.IsNullOrWhiteSpace(Model.MoTa) ? "-" : Model.MoTa)</li>
+        </ul>
+
+        <form asp-action="Delete" asp-route-id="@Model.MaDM" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-custom-red">Xác nhận Xóa</button>
+            <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+        </form>
+    </div>
 </div>
