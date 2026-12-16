@@ -80,6 +80,11 @@
                         <span><i class="bi bi-ticket-perforated me-2"></i>Quản lý khuyến mãi</span>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link @(string.Equals(ViewData["ActiveMenu"]?.ToString(), "Account", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-area="Admin" asp-controller="Account" asp-action="Index">
+                        <span><i class="bi bi-people me-2"></i>Quản lý tài khoản</span>
+                    </a>
+                </li>
             </ul>
         </aside>
 

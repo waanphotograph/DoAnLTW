@@ -1,0 +1,142 @@
+@model IEnumerable<Nhom06_QuanLyDoAn.Models.TaiKhoan>
+@{
+    ViewData["Title"] = "Quản lý tài khoản";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    string search = ViewBag.Search as string ?? "";
+    string role = ViewBag.Role as string ?? "";
+    string status = ViewBag.Status as string ?? "";
+    int? currentAdminId = ViewBag.CurrentAdminId as int?;
+}
+
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="page-heading mb-0">Quản lý tài khoản</h2>
+        <span class="badge bg-secondary-subtle text-dark">Tổng: @Model.Count() tài khoản</span>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="content-panel mb-3">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small text-muted mb-1">Tìm kiếm</label>
+                <input type="text" name="search" value="@search" class="form-control"
+                       placeholder="Tên đăng nhập, họ tên, email, SĐT..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Vai trò</label>
+                <select name="role" class="form-select">
+                    <option value="">Tất cả vai trò</option>
+                    <option value="Admin" selected="@(role == "Admin")">Admin</option>
+                    <option value="NhanVien" selected="@(role == "NhanVien")">Nhân viên</option>
+                    <option value="User" selected="@(role == "User")">Khách hàng (User)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Trạng thái</label>
+                <select name="status" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="active" selected="@(status == "active")">Hoạt động</option>
+                    <option value="locked" selected="@(status == "locked")">Đã khóa</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Xóa</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="content-panel p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Họ tên & Tài khoản</th>
+                        <th>Email / SĐT</th>
+                        <th>Vai trò</th>
+                        <th>Trạng thái</th>
+                        <th>Ngày tạo</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">Không tìm thấy tài khoản nào.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var acc in Model)
+                        {
+                            bool isSelf = currentAdminId.HasValue && currentAdminId.Value == acc.MaTK;
+                            <tr>
+                                <td class="fw-bold">#@acc.MaTK</td>
+                                <td>
+                                    <div class="fw-semibold">@acc.HoTen</div>
+                                    <div class="small text-muted">
+                                        @acc.TenDangNhap
+                                        @if (!string.IsNullOrEmpty(acc.GoogleId))
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger ms-1">Google</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>
+                                    <div>@(acc.Email ?? "-")</div>
+                                    <div class="small text-muted">@(acc.SoDienThoai ?? "-")</div>
+                                </td>
+                                <td>
+                                    <form asp-action="ChangeRole" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@acc.MaTK" />
+                                        <select name="vaiTro" class="form-select form-select-sm" style="width: 130px;"
+                                                disabled="@isSelf"
+                                                onchange="this.form.submit()">
+                                            <option value="User" selected="@(acc.VaiTro == "User")">User</option>
+                                            <option value="NhanVien" selected="@(acc.VaiTro == "NhanVien")">NhanVien</option>
+                                            <option value="Admin" selected="@(acc.VaiTro == "Admin")">Admin</option>
+                                        </select>
+                                    </form>
+                                </td>
+                                <td>
+                                    @if (acc.TrangThaiHoatDong)
+                                    {
+                                        <span class="badge bg-success">Hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Đã khóa</span>
+                                    }
+                                </td>
+                                <td class="small text-muted">@acc.NgayTao.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end">
+                                    <form asp-action="ToggleStatus" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@acc.MaTK" />
+                                        <button type="submit"
+                                                class="btn btn-sm @(acc.TrangThaiHoatDong ? "btn-outline-danger" : "btn-outline-success")"
+                                                disabled="@isSelf">
+                                            @(acc.TrangThaiHoatDong ? "Khóa" : "Mở khóa")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
