@@ -8,7 +8,7 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
 {
     [Area("Admin")]
     [Authorize(Roles = "Admin,NhanVien")]
-    public class HomeController : Controller
+    public class HomeController : AdminBaseController
     {
         private readonly string _connectionString;
 

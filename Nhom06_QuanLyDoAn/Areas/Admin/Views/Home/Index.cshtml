@@ -276,6 +276,51 @@
         </div>
     </div>
 
+    <div class="dashboard-panel mt-4">
+        <div class="panel-heading">
+            <div>
+                <h5 class="text-danger">Cảnh báo sản phẩm sắp / đã hết hạn (7 ngày)</h5>
+                <p>Các mặt hàng còn tồn kho sắp hoặc đã quá hạn sử dụng</p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table dashboard-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã SP</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Tồn kho</th>
+                        <th>Hạn sử dụng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (ViewBag.ExpiringProducts != null &&
+                         ((IEnumerable<Nhom06_QuanLyDoAn.Models.SanPham>)ViewBag.ExpiringProducts).Any())
+                    {
+                        foreach (var sp in (IEnumerable<Nhom06_QuanLyDoAn.Models.SanPham>)ViewBag.ExpiringProducts)
+                        {
+                            <tr>
+                                <td class="fw-bold">#@sp.MaSP</td>
+                                <td>@sp.TenSanPham</td>
+                                <td>@sp.SoLuongTon</td>
+                                <td class="text-danger fw-semibold">@sp.HanSuDung?.ToString("dd/MM/yyyy")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">
+                                Không có sản phẩm nào sắp hết hạn.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>
 
 @section Scripts {

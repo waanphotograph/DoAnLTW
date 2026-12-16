@@ -142,6 +142,24 @@ document.addEventListener("DOMContentLoaded", function () {
                 locationMessage.innerText = "Đã xác định vị trí thành công! Bạn được phép đặt hàng.";
                 locationMessage.style.color = "green";
 
+                const addressInput = document.getElementById("shippingAddress");
+                if (addressInput && !addressInput.value.trim()) {
+                    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&accept-language=vi`)
+                        .then(res => res.ok ? res.json() : null)
+                        .then(data => {
+                            if (data && data.display_name) {
+                                addressInput.value = data.display_name;
+                            } else if (!addressInput.value.trim()) {
+                                addressInput.value = `Vị trí GPS (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
+                            }
+                        })
+                        .catch(() => {
+                            if (!addressInput.value.trim()) {
+                                addressInput.value = `Vị trí GPS (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
+                            }
+                        });
+                }
+
                 updateShipping(distance);
                 checkoutButton.disabled = false;
             },
@@ -152,14 +170,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 lonInput.value = "";
                 checkoutButton.disabled = true;
 
-                locationMessage.innerText = "Không lấy được vị trí. Vui lòng cho phép truy cập GPS.";
+                locationMessage.innerText = "Không lấy được vị trí. Vui lòng bật Dịch vụ vị trí (Location) và cho phép trình duyệt truy cập GPS.";
                 locationMessage.style.color = "red";
                 console.error("Lỗi GPS:", error.message);
             },
             {
-                enableHighAccuracy: true,
-                timeout: 15000,
-                maximumAge: 0
+                enableHighAccuracy: false,
+                timeout: 10000,
+                maximumAge: 60000
             }
         );
     });
