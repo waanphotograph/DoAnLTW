@@ -18,17 +18,6 @@
         cartCount = cart?.Sum(x => x.SoLuong) ?? 0;
     }
 
-    // Lấy danh mục đang hoạt động từ Database
-    var danhMucs = _context.DanhMucs
-        .Where(x => x.TrangThai)
-        .OrderBy(x => x.ThuTuHienThi)
-        .ThenBy(x => x.TenDanhMuc)
-        .ToList();
-
-    var danhMucCha = danhMucs
-        .Where(x => x.MaDanhMucCha == null)
-        .ToList();
-
     var danhMucs = _cache.GetOrCreate("ACTIVE_CATEGORIES", entry =>
     {
         entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
@@ -39,6 +28,10 @@
             .ThenBy(x => x.TenDanhMuc)
             .ToList();
     }) ?? new List<DanhMuc>();
+
+    var danhMucCha = danhMucs
+        .Where(x => x.MaDanhMucCha == null)
+        .ToList();
 }
 <!DOCTYPE html>
 <html lang="vi">

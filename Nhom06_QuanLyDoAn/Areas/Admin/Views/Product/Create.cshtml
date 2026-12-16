@@ -8,22 +8,6 @@
     var selectedCategoryName = ViewBag.SelectedCategoryName as string ?? "";
 }
 
-<div class="container mt-4">
-    <h2>Thêm sản phẩm mới</h2>
-
-    <form asp-action="Create" method="post" enctype="multipart/form-data">
-        @Html.AntiForgeryToken()
-
-        <div class="mb-3">
-            <label class="form-label">Tên sản phẩm</label>
-            <input asp-for="TenSanPham" class="form-control" required />
-            <span asp-validation-for="TenSanPham" class="text-danger"></span>
-        </div>
-
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Danh mục</label>
-                <select asp-for="MaDM" asp-items="ViewBag.MaDM" class="form-select"></select>
 <div class="container-fluid px-0 w-100">
     <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
         <h2 class="page-heading mb-0">Thêm Sản phẩm mới</h2>
@@ -84,14 +68,23 @@
                 </div>
             </div>
 
-            <div class="row">
+            <div class="mb-3">
+                <div class="form-check">
+                    <input type="checkbox" id="coHanSuDung" class="form-check-input" />
+                    <label for="coHanSuDung" class="form-check-label fw-bold">
+                        Sản phẩm có hạn sử dụng
+                    </label>
+                </div>
+            </div>
+
+            <div id="thongTinHanSuDung" class="row d-none">
                 <div class="col-md-6 mb-3">
                     <label asp-for="NgaySanXuat" class="form-label">Ngày sản xuất (NSX)</label>
-                    <input asp-for="NgaySanXuat" type="date" class="form-control" />
+                    <input asp-for="NgaySanXuat" type="date" class="form-control" disabled />
                 </div>
                 <div class="col-md-6 mb-3">
                     <label asp-for="HanSuDung" class="form-label">Hạn sử dụng (HSD)</label>
-                    <input asp-for="HanSuDung" type="date" class="form-control" />
+                    <input asp-for="HanSuDung" type="date" class="form-control" disabled />
                 </div>
             </div>
 
@@ -106,82 +99,6 @@
                     <label class="form-check-label" for="ttCreateNgungBan">Ngừng bán</label>
                 </div>
             </div>
-        </div>
-
-        <!-- RADIO: TRẠNG THÁI -->
-        <div class="mb-3">
-            <label class="form-label fw-bold">Trạng thái sản phẩm</label>
-            <div class="d-flex gap-4">
-                <div class="form-check">
-                    <input asp-for="TrangThai" type="radio"
-                           class="form-check-input" value="Đang bán" />
-                    <label class="form-check-label">Đang bán</label>
-                </div>
-                <div class="form-check">
-                    <input asp-for="TrangThai" type="radio"
-                           class="form-check-input" value="Ngừng bán" />
-                    <label class="form-check-label">Ngừng bán</label>
-                </div>
-            </div>
-        </div>
-
-        <!-- CHECKBOX: HẠN SỬ DỤNG -->
-        <div class="mb-3">
-            <div class="form-check">
-                <input type="checkbox" id="coHanSuDung"
-                       class="form-check-input" />
-                <label for="coHanSuDung" class="form-check-label fw-bold">
-                    Sản phẩm có hạn sử dụng
-                </label>
-            </div>
-        </div>
-
-        <div id="thongTinHanSuDung" class="row d-none">
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Ngày sản xuất</label>
-                <input asp-for="NgaySanXuat" type="date" class="form-control" disabled />
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Hạn sử dụng</label>
-                <input asp-for="HanSuDung" type="date" class="form-control" disabled />
-            </div>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">Hình ảnh sản phẩm</label>
-            <input type="file" name="imageFile" class="form-control" accept="image/*" />
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">Mô tả</label>
-            <textarea asp-for="MoTa" class="form-control" rows="3"></textarea>
-        </div>
-
-        <button type="submit" class="btn btn-success">Lưu lại</button>
-        <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-    </form>
-</div>
-
-@section Scripts {
-    <script>
-        (() => {
-            const checkbox = document.getElementById("coHanSuDung");
-            const thongTin = document.getElementById("thongTinHanSuDung");
-
-            if (!(checkbox instanceof HTMLInputElement) || !(thongTin instanceof HTMLElement)) {
-                return;
-            }
-
-            checkbox.addEventListener("change", function () {
-                thongTin.classList.toggle("d-none", !checkbox.checked);
-
-                thongTin.querySelectorAll("input").forEach(input => {
-                    input.disabled = !checkbox.checked;
-                });
-            });
-        })();
-    </script>
-}
 
             <div class="mb-3">
                 <label class="form-label">Hình ảnh sản phẩm</label>
@@ -194,6 +111,24 @@
             </div>
 
             <button type="submit" class="btn btn-custom-green">Lưu lại</button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">Quay lại</a>
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const checkbox = document.getElementById("coHanSuDung");
+            const thongTin = document.getElementById("thongTinHanSuDung");
+            if (!checkbox || !thongTin) return;
+
+            checkbox.addEventListener("change", function () {
+                thongTin.classList.toggle("d-none", !checkbox.checked);
+                thongTin.querySelectorAll("input").forEach(input => {
+                    input.disabled = !checkbox.checked;
+                });
+            });
+        })();
+    </script>
+}
