@@ -3,57 +3,244 @@
 @{
     ViewData["Title"] = "Quản lý đơn hàng";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    string search = ViewBag.Search as string ?? "";
     string currentStatus = ViewBag.CurrentStatus as string ?? "";
+    string paymentStatus = ViewBag.PaymentStatus as string ?? "";
+    decimal? minTotal = ViewBag.MinTotal as decimal?;
+    decimal? maxTotal = ViewBag.MaxTotal as decimal?;
+    DateOnly? fromDate = ViewBag.FromDate as DateOnly?;
+    DateOnly? toDate = ViewBag.ToDate as DateOnly?;
+
+    bool hasFilterOpen = !string.IsNullOrWhiteSpace(paymentStatus)
+        || minTotal.HasValue
+        || maxTotal.HasValue
+        || fromDate.HasValue
+        || toDate.HasValue;
 }
 
-<div class="container mt-4">
-    <h2>Quản lý Đơn hàng</h2>
-
-    <!-- Bộ lọc trạng thái -->
-    <div class="mb-3">
-        <a asp-action="Index" class="btn btn-sm @(currentStatus == "" ? "btn-dark" : "btn-outline-dark")">Tất cả</a>
-        <a asp-action="Index" asp-route-status="Chờ duyệt" class="btn btn-sm @(currentStatus == "Chờ duyệt" ? "btn-warning" : "btn-outline-warning")">Chờ duyệt</a>
-        <a asp-action="Index" asp-route-status="Đang giao" class="btn btn-sm @(currentStatus == "Đang giao" ? "btn-info" : "btn-outline-info")">Đang giao</a>
-        <a asp-action="Index" asp-route-status="Hoàn thành" class="btn btn-sm @(currentStatus == "Hoàn thành" ? "btn-success" : "btn-outline-success")">Hoàn thành</a>
-        <a asp-action="Index" asp-route-status="Đã hủy" class="btn btn-sm @(currentStatus == "Đã hủy" ? "btn-danger" : "btn-outline-danger")">Đã hủy</a>
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="page-heading mb-0">Quản lý Đơn hàng</h2>
     </div>
 
-    <table class="table table-bordered table-striped align-middle">
-        <thead>
-            <tr>
-                <th>Mã ĐH</th>
-                <th>Khách hàng</th>
-                <th>Ngày đặt</th>
-                <th>SĐT giao</th>
-                <th>Tổng tiền</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                string badgeClass = item.TrangThaiDonHang switch
-                {
-                    "Chờ duyệt" => "bg-warning text-dark",
-                    "Đang giao" => "bg-info text-dark",
-                    "Hoàn thành" => "bg-success",
-                    "Đã hủy" => "bg-danger",
-                    _ => "bg-secondary"
-                };
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
 
-                <tr>
-                    <td>#@item.MaDH</td>
-                    <td>@(item.TaiKhoan?.HoTen ?? item.TenNguoiNhan)</td>
-                    <td>@item.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
-                    <td>@item.SdtNguoiNhan</td>
-                    <td class="fw-bold text-danger">@item.TongThanhToan.ToString("N0") đ</td>
-                    <td><span class="badge @badgeClass">@item.TrangThaiDonHang</span></td>
-                    <td>
-                        <a asp-action="Details" asp-route-id="@item.MaDH" class="btn btn-sm btn-primary">Chi tiết / Duyệt</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="content-panel mb-3">
+        <form asp-action="Index" method="get">
+            <input type="hidden" name="status" value="@currentStatus" />
+
+            <div class="input-group mb-2">
+                <span class="input-group-text bg-white">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text"
+                       name="search"
+                       value="@search"
+                       class="form-control"
+                       placeholder="Tìm theo mã đơn, tên khách hàng, SĐT hoặc địa chỉ giao..." />
+                <button type="submit" class="btn btn-add-orange">
+                    Tìm kiếm
+                </button>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button class="btn btn-sm btn-outline-secondary"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#orderFilterCollapse"
+                            aria-expanded="@(hasFilterOpen ? "true" : "false")"
+                            aria-controls="orderFilterCollapse">
+                        <i class="bi bi-funnel me-1"></i>Bộ lọc
+                    </button>
+
+                    <a asp-action="Index" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-x-circle me-1"></i>Xóa bộ lọc
+                    </a>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <a asp-action="Index"
+                       asp-route-search="@search"
+                       asp-route-paymentStatus="@paymentStatus"
+                       asp-route-minTotal="@minTotal"
+                       asp-route-maxTotal="@maxTotal"
+                       asp-route-fromDate="@(fromDate?.ToString("yyyy-MM-dd"))"
+                       asp-route-toDate="@(toDate?.ToString("yyyy-MM-dd"))"
+                       class="btn btn-sm @(currentStatus == "" ? "btn-add-orange" : "btn-outline-secondary")">Tất cả</a>
+
+                    <a asp-action="Index"
+                       asp-route-status="Chờ duyệt"
+                       asp-route-search="@search"
+                       asp-route-paymentStatus="@paymentStatus"
+                       asp-route-minTotal="@minTotal"
+                       asp-route-maxTotal="@maxTotal"
+                       asp-route-fromDate="@(fromDate?.ToString("yyyy-MM-dd"))"
+                       asp-route-toDate="@(toDate?.ToString("yyyy-MM-dd"))"
+                       class="btn btn-sm @(currentStatus == "Chờ duyệt" ? "btn-warning" : "btn-outline-warning")">Chờ duyệt</a>
+
+                    <a asp-action="Index"
+                       asp-route-status="Đang giao"
+                       asp-route-search="@search"
+                       asp-route-paymentStatus="@paymentStatus"
+                       asp-route-minTotal="@minTotal"
+                       asp-route-maxTotal="@maxTotal"
+                       asp-route-fromDate="@(fromDate?.ToString("yyyy-MM-dd"))"
+                       asp-route-toDate="@(toDate?.ToString("yyyy-MM-dd"))"
+                       class="btn btn-sm @(currentStatus == "Đang giao" ? "btn-info" : "btn-outline-info")">Đang giao</a>
+
+                    <a asp-action="Index"
+                       asp-route-status="Hoàn thành"
+                       asp-route-search="@search"
+                       asp-route-paymentStatus="@paymentStatus"
+                       asp-route-minTotal="@minTotal"
+                       asp-route-maxTotal="@maxTotal"
+                       asp-route-fromDate="@(fromDate?.ToString("yyyy-MM-dd"))"
+                       asp-route-toDate="@(toDate?.ToString("yyyy-MM-dd"))"
+                       class="btn btn-sm @(currentStatus == "Hoàn thành" ? "btn-custom-green" : "btn-outline-success")">Hoàn thành</a>
+
+                    <a asp-action="Index"
+                       asp-route-status="Đã hủy"
+                       asp-route-search="@search"
+                       asp-route-paymentStatus="@paymentStatus"
+                       asp-route-minTotal="@minTotal"
+                       asp-route-maxTotal="@maxTotal"
+                       asp-route-fromDate="@(fromDate?.ToString("yyyy-MM-dd"))"
+                       asp-route-toDate="@(toDate?.ToString("yyyy-MM-dd"))"
+                       class="btn btn-sm @(currentStatus == "Đã hủy" ? "btn-custom-red" : "btn-outline-danger")">Đã hủy</a>
+                </div>
+            </div>
+
+            <div class="collapse mt-3 @(hasFilterOpen ? "show" : "")" id="orderFilterCollapse">
+                <div class="border-top pt-3">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="paymentStatus" class="form-label small fw-semibold">Trạng thái thanh toán</label>
+                            <select id="paymentStatus" name="paymentStatus" class="form-select form-select-sm">
+                                <option value="">-- Tất cả thanh toán --</option>
+                                <option value="Chưa thanh toán" selected="@(paymentStatus == "Chưa thanh toán")">Chưa thanh toán</option>
+                                <option value="Đã thanh toán" selected="@(paymentStatus == "Đã thanh toán")">Đã thanh toán</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Khoảng tổng thanh toán (VNĐ)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number"
+                                       name="minTotal"
+                                       value="@(minTotal?.ToString("0"))"
+                                       class="form-control"
+                                       placeholder="Từ --"
+                                       min="0"
+                                       step="100" />
+                                <span class="input-group-text">-</span>
+                                <input type="number"
+                                       name="maxTotal"
+                                       value="@(maxTotal?.ToString("0"))"
+                                       class="form-control"
+                                       placeholder="Đến --"
+                                       min="0"
+                                       step="100" />
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Khoảng ngày đặt</label>
+                            <div class="input-group input-group-sm">
+                                <input type="date"
+                                       name="fromDate"
+                                       value="@(fromDate?.ToString("yyyy-MM-dd"))"
+                                       class="form-control" />
+                                <span class="input-group-text">-</span>
+                                <input type="date"
+                                       name="toDate"
+                                       value="@(toDate?.ToString("yyyy-MM-dd"))"
+                                       class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="col-12 d-flex justify-content-end">
+                            <button type="submit" class="btn btn-sm btn-custom-green">
+                                <i class="bi bi-check2 me-1"></i>Áp dụng bộ lọc
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="content-panel w-100">
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle admin-table mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 85px;">Mã ĐH</th>
+                        <th>Khách hàng</th>
+                        <th>Ngày đặt</th>
+                        <th>SĐT giao</th>
+                        <th>Thanh toán</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                        <th style="width: 130px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">Không có đơn hàng nào phù hợp.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            string badgeClass = item.TrangThaiDonHang switch
+                            {
+                                "Chờ duyệt" => "bg-warning text-dark",
+                                "Đang giao" => "bg-info text-dark",
+                                "Hoàn thành" => "badge-in-stock",
+                                "Đã hủy" => "badge-out-stock",
+                                _ => "bg-secondary text-white"
+                            };
+
+                            <tr>
+                                <td class="fw-semibold">#@item.MaDH</td>
+                                <td>
+                                    <div class="fw-semibold">@(item.TaiKhoan?.HoTen ?? item.TenNguoiNhan)</div>
+                                    <small class="text-muted">@item.DiaChiGiaoHang</small>
+                                </td>
+                                <td>@item.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@item.SdtNguoiNhan</td>
+                                <td>
+                                    <div>@item.PhuongThucThanhToan</div>
+                                    <small class="text-muted">@item.TrangThaiThanhToan</small>
+                                </td>
+                                <td class="fw-bold text-danger">@item.TongThanhToan.ToString("N0") đ</td>
+                                <td><span class="badge @badgeClass">@item.TrangThaiDonHang</span></td>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@item.MaDH" class="btn btn-primary btn-action-sm">Chi tiết / Duyệt</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>

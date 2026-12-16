@@ -1,0 +1,308 @@
+﻿@model IEnumerable<Nhom06_QuanLyDoAn.Models.KhuyenMai>
+@using Nhom06_QuanLyDoAn.Models
+
+@{
+    ViewData["Title"] = "Quản lý khuyến mãi";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    string search = ViewBag.Search as string ?? "";
+    decimal? minMaxDiscount = ViewBag.MinMaxDiscount as decimal?;
+    decimal? maxMaxDiscount = ViewBag.MaxMaxDiscount as decimal?;
+    decimal? minMinOrder = ViewBag.MinMinOrder as decimal?;
+    decimal? maxMinOrder = ViewBag.MaxMinOrder as decimal?;
+    int? minQuantity = ViewBag.MinQuantity as int?;
+    int? maxQuantity = ViewBag.MaxQuantity as int?;
+    DateOnly? fromDate = ViewBag.FromDate as DateOnly?;
+    DateOnly? toDate = ViewBag.ToDate as DateOnly?;
+    string validity = ViewBag.Validity as string ?? "";
+    string activeStatus = ViewBag.ActiveStatus as string ?? "";
+    var promotionToDelete = ViewBag.PromotionToDelete as KhuyenMai;
+    var now = DateTime.Now;
+
+    bool hasFilterOpen = minMaxDiscount.HasValue
+        || maxMaxDiscount.HasValue
+        || minMinOrder.HasValue
+        || maxMinOrder.HasValue
+        || minQuantity.HasValue
+        || maxQuantity.HasValue
+        || fromDate.HasValue
+        || toDate.HasValue
+        || !string.IsNullOrWhiteSpace(validity)
+        || !string.IsNullOrWhiteSpace(activeStatus);
+}
+
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="page-heading mb-0">Quản lý Khuyến mãi</h2>
+        <a asp-action="Create" class="btn btn-add-orange">
+            <i class="bi bi-plus-lg me-1"></i>Thêm khuyến mãi mới
+        </a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="content-panel mb-3">
+        <form asp-action="Index" method="get">
+            <div class="input-group mb-2">
+                <span class="input-group-text bg-white">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text"
+                       name="search"
+                       value="@search"
+                       class="form-control"
+                       placeholder="Nhập mã code hoặc tên chương trình khuyến mãi..." />
+                <button type="submit" class="btn btn-add-orange">
+                    Tìm kiếm
+                </button>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#promotionFilterCollapse"
+                        aria-expanded="@(hasFilterOpen ? "true" : "false")"
+                        aria-controls="promotionFilterCollapse">
+                    <i class="bi bi-funnel me-1"></i>Bộ lọc
+                </button>
+
+                <a asp-action="Index" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-x-circle me-1"></i>Xóa bộ lọc
+                </a>
+            </div>
+
+            <div class="collapse mt-3 @(hasFilterOpen ? "show" : "")" id="promotionFilterCollapse">
+                <div class="border-top pt-3">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Khoảng giảm tối đa (VNĐ)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number"
+                                       name="minMaxDiscount"
+                                       value="@(minMaxDiscount?.ToString("0"))"
+                                       class="form-control"
+                                       placeholder="Từ --"
+                                       min="0"
+                                       step="1000" />
+                                <span class="input-group-text">-</span>
+                                <input type="number"
+                                       name="maxMaxDiscount"
+                                       value="@(maxMaxDiscount?.ToString("0"))"
+                                       class="form-control"
+                                       placeholder="Đến --"
+                                       min="0"
+                                       step="1000" />
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Khoảng đơn tối thiểu (VNĐ)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number"
+                                       name="minMinOrder"
+                                       value="@(minMinOrder?.ToString("0"))"
+                                       class="form-control"
+                                       placeholder="Từ --"
+                                       min="0"
+                                       step="1000" />
+                                <span class="input-group-text">-</span>
+                                <input type="number"
+                                       name="maxMinOrder"
+                                       value="@(maxMinOrder?.ToString("0"))"
+                                       class="form-control"
+                                       placeholder="Đến --"
+                                       min="0"
+                                       step="1000" />
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Khoảng số lượng còn lại</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number"
+                                       name="minQuantity"
+                                       value="@(minQuantity?.ToString())"
+                                       class="form-control"
+                                       placeholder="Từ --"
+                                       min="0" />
+                                <span class="input-group-text">-</span>
+                                <input type="number"
+                                       name="maxQuantity"
+                                       value="@(maxQuantity?.ToString())"
+                                       class="form-control"
+                                       placeholder="Đến --"
+                                       min="0" />
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Khoảng thời gian áp dụng</label>
+                            <div class="input-group input-group-sm">
+                                <input type="date"
+                                       name="fromDate"
+                                       value="@(fromDate?.ToString("yyyy-MM-dd"))"
+                                       class="form-control" />
+                                <span class="input-group-text">-</span>
+                                <input type="date"
+                                       name="toDate"
+                                       value="@(toDate?.ToString("yyyy-MM-dd"))"
+                                       class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="validity" class="form-label small fw-semibold">Tình trạng hiệu lực</label>
+                            <select id="validity" name="validity" class="form-select form-select-sm">
+                                <option value="">-- Tất cả hiệu lực --</option>
+                                <option value="active_now" selected="@(validity == "active_now")">Đang hiệu lực</option>
+                                <option value="upcoming" selected="@(validity == "upcoming")">Sắp diễn ra</option>
+                                <option value="expired_or_out" selected="@(validity == "expired_or_out")">Hết hạn / Hết lượt</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="activeStatus" class="form-label small fw-semibold">Trạng thái</label>
+                            <select id="activeStatus" name="activeStatus" class="form-select form-select-sm">
+                                <option value="">-- Tất cả trạng thái --</option>
+                                <option value="true" selected="@(activeStatus == "true")">Hoạt động</option>
+                                <option value="false" selected="@(activeStatus == "false")">Tạm tắt</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 d-flex justify-content-end">
+                            <button type="submit" class="btn btn-sm btn-custom-green">
+                                <i class="bi bi-check2 me-1"></i>Áp dụng bộ lọc
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="content-panel w-100">
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle admin-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã code</th>
+                        <th>Tên chương trình</th>
+                        <th>Mức giảm</th>
+                        <th>Đơn tối thiểu</th>
+                        <th>Còn lại</th>
+                        <th>Thời gian áp dụng</th>
+                        <th>Trạng thái</th>
+                        <th style="width: 140px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">Không có khuyến mãi nào phù hợp.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            bool isRunning = item.TrangThai && item.SoLuongConLai > 0 && item.NgayBatDau <= now && item.NgayKetThuc >= now;
+
+                            <tr>
+                                <td class="fw-semibold">@item.MaCode</td>
+                                <td>@item.TenChuongTrinh</td>
+                                <td>
+                                    <div class="fw-semibold text-danger">@item.PhanTramGiam%</div>
+                                    <small class="text-muted">Tối đa: @item.GiamToiDa.ToString("N0") đ</small>
+                                </td>
+                                <td>@item.DonToiThieu.ToString("N0") đ</td>
+                                <td>@item.SoLuongConLai</td>
+                                <td>
+                                    <div>Từ: @item.NgayBatDau.ToString("dd/MM/yyyy HH:mm")</div>
+                                    <div>Đến: @item.NgayKetThuc.ToString("dd/MM/yyyy HH:mm")</div>
+                                </td>
+                                <td>
+                                    @if (item.TrangThai)
+                                    {
+                                        <span class="badge-in-stock">Hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-out-stock">Tạm tắt</span>
+                                    }
+                                    @if (!isRunning)
+                                    {
+                                        <div class="small text-muted mt-1">
+                                            @(item.NgayBatDau > now ? "Sắp diễn ra" : (item.NgayKetThuc < now ? "Đã hết hạn" : "Hết lượt"))
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-action="Edit" asp-route-id="@item.MaKM" class="btn btn-warning btn-action-sm">Sửa</a>
+                                    <a asp-action="Index"
+                                       asp-route-deleteId="@item.MaKM"
+                                       asp-route-search="@search"
+                                       asp-route-minMaxDiscount="@minMaxDiscount"
+                                       asp-route-maxMaxDiscount="@maxMaxDiscount"
+                                       asp-route-minMinOrder="@minMinOrder"
+                                       asp-route-maxMinOrder="@maxMinOrder"
+                                       asp-route-minQuantity="@minQuantity"
+                                       asp-route-maxQuantity="@maxQuantity"
+                                       asp-route-fromDate="@(fromDate?.ToString("yyyy-MM-dd"))"
+                                       asp-route-toDate="@(toDate?.ToString("yyyy-MM-dd"))"
+                                       asp-route-validity="@validity"
+                                       asp-route-activeStatus="@activeStatus"
+                                       class="btn btn-custom-red btn-action-sm">Xóa</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (promotionToDelete != null)
+{
+    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+         style="background-color: rgba(0, 0, 0, 0.45); z-index: 1055;">
+        <div class="form-card shadow-lg w-100 mx-3">
+            <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-3">
+                <h5 class="page-heading text-danger mb-0">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Xác nhận xóa khuyến mãi
+                </h5>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Thoát</a>
+            </div>
+
+            <p class="mb-2">Bạn có chắc chắn muốn xóa mã khuyến mãi <strong>@promotionToDelete.MaCode</strong> (@promotionToDelete.TenChuongTrinh) không?</p>
+            <ul class="small mb-3">
+                <li>Giảm: @promotionToDelete.PhanTramGiam% (Tối đa @promotionToDelete.GiamToiDa.ToString("N0") đ)</li>
+                <li>Đơn tối thiểu: @promotionToDelete.DonToiThieu.ToString("N0") đ</li>
+                <li>Số lượng còn lại: @promotionToDelete.SoLuongConLai</li>
+                <li>Hiệu lực: @promotionToDelete.NgayBatDau.ToString("dd/MM/yyyy") - @promotionToDelete.NgayKetThuc.ToString("dd/MM/yyyy")</li>
+                <li>Số đơn đã áp dụng: @(promotionToDelete.DonHangs?.Count ?? 0)</li>
+            </ul>
+
+            <form asp-action="Delete" asp-route-id="@promotionToDelete.MaKM" method="post" class="d-flex justify-content-end gap-2">
+                @Html.AntiForgeryToken()
+                <a asp-action="Index" class="btn btn-secondary btn-sm">Hủy</a>
+                <button type="submit" class="btn btn-custom-red btn-sm">Xác nhận Xóa</button>
+            </form>
+        </div>
+    </div>
+}

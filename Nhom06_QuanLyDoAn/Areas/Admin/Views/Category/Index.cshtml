@@ -1,68 +1,202 @@
 ﻿@model IEnumerable<Nhom06_QuanLyDoAn.Models.DanhMuc>
+@using Nhom06_QuanLyDoAn.Models
 
 @{
     ViewData["Title"] = "Quản lý danh mục";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    var parentCategories = ViewBag.ParentCategories as List<DanhMuc> ?? new List<DanhMuc>();
+    string search = ViewBag.Search as string ?? "";
+    string parentCategory = ViewBag.ParentCategory as string ?? "";
+    string status = ViewBag.Status as string ?? "";
+    var categoryToDelete = ViewBag.CategoryToDelete as DanhMuc;
+
+    bool hasFilterOpen = !string.IsNullOrWhiteSpace(parentCategory)
+        || !string.IsNullOrWhiteSpace(status);
 }
 
-<div class="container mt-4">
-    <h2 class="mb-3">Quản lý Danh mục thực phẩm</h2>
-
-    <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 mb-3">
-        <div class="input-group flex-grow-1" style="max-width: 750px;">
-            <span class="input-group-text bg-white">
-                <i class="bi bi-search"></i>
-            </span>
-            <input type="text" id="categorySearch" class="form-control" placeholder="Tìm kiếm danh mục..." />
-        </div>
-
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="page-heading mb-0">Quản lý Danh mục thực phẩm</h2>
         <a asp-action="Create" class="btn btn-add-orange">
-            + Thêm danh mục mới
+            <i class="bi bi-plus-lg me-1"></i>Thêm danh mục mới
         </a>
     </div>
 
-    <table class="table table-bordered table-striped" id="categoryTable">
-        <thead>
-            <tr>
-                <th>Mã DM</th>
-                <th>Tên danh mục</th>
-                <th>Mô tả</th>
-                <th style="width: 180px;">Thao tác</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                <tr>
-                    <td>@item.MaDM</td>
-                    <td>@item.TenDanhMuc</td>
-                    <td>@item.MoTa</td>
-                    <td>
-                        <a asp-action="Edit" asp-route-id="@item.MaDM" class="btn btn-sm btn-warning">Sửa</a>
-                        <a asp-action="Delete" asp-route-id="@item.MaDM" class="btn btn-sm btn-danger">Xóa</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="content-panel mb-3">
+        <form asp-action="Index" method="get">
+            <div class="input-group mb-2">
+                <span class="input-group-text bg-white">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text"
+                       name="search"
+                       value="@search"
+                       class="form-control"
+                       placeholder="Tìm theo mã, tên danh mục, mô tả hoặc danh mục cha..." />
+                <button type="submit" class="btn btn-add-orange">
+                    Tìm kiếm
+                </button>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#categoryFilterCollapse"
+                        aria-expanded="@(hasFilterOpen ? "true" : "false")"
+                        aria-controls="categoryFilterCollapse">
+                    <i class="bi bi-funnel me-1"></i>Bộ lọc
+                </button>
+
+                <a asp-action="Index" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-x-circle me-1"></i>Xóa bộ lọc
+                </a>
+            </div>
+
+            <div class="collapse mt-3 @(hasFilterOpen ? "show" : "")" id="categoryFilterCollapse">
+                <div class="border-top pt-3">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label for="filterParentCategory" class="form-label small fw-semibold">Danh mục cha</label>
+                            <input id="filterParentCategory"
+                                   name="parentCategory"
+                                   list="filterParentCategoryList"
+                                   value="@parentCategory"
+                                   class="form-control form-control-sm"
+                                   placeholder="Chọn hoặc gõ tên danh mục cha..."
+                                   autocomplete="off" />
+                            <datalist id="filterParentCategoryList">
+                                @foreach (var dm in parentCategories)
+                                {
+                                    <option value="@dm.TenDanhMuc"></option>
+                                }
+                            </datalist>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="status" class="form-label small fw-semibold">Trạng thái</label>
+                            <select id="status" name="status" class="form-select form-select-sm">
+                                <option value="">-- Tất cả trạng thái --</option>
+                                <option value="active" selected="@(status == "active")">Đang hoạt động</option>
+                                <option value="inactive" selected="@(status == "inactive")">Ngừng hoạt động</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-sm btn-custom-green w-100">
+                                <i class="bi bi-check2 me-1"></i>Áp dụng bộ lọc
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="content-panel w-100">
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle admin-table mb-0" id="categoryTable">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">Mã DM</th>
+                        <th>Tên danh mục</th>
+                        <th>Danh mục cha</th>
+                        <th>Mô tả</th>
+                        <th style="width: 90px;">Thứ tự</th>
+                        <th style="width: 110px;">Số SP / Con</th>
+                        <th style="width: 130px;">Trạng thái</th>
+                        <th style="width: 140px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">Không có danh mục nào phù hợp.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.MaDM</td>
+                                <td class="fw-semibold">@item.TenDanhMuc</td>
+                                <td>@(item.DanhMucCha?.TenDanhMuc ?? "Danh mục gốc")</td>
+                                <td>@(string.IsNullOrWhiteSpace(item.MoTa) ? "-" : item.MoTa)</td>
+                                <td>@item.ThuTuHienThi</td>
+                                <td>@(item.SanPhams?.Count ?? 0) SP / @(item.DanhMucCons?.Count ?? 0) con</td>
+                                <td>
+                                    @if (item.TrangThai)
+                                    {
+                                        <span class="badge-in-stock">Đang hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-out-stock">Ngừng hoạt động</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-action="Edit" asp-route-id="@item.MaDM" class="btn btn-warning btn-action-sm">Sửa</a>
+                                    <a asp-action="Index"
+                                       asp-route-deleteId="@item.MaDM"
+                                       asp-route-search="@search"
+                                       asp-route-parentCategory="@parentCategory"
+                                       asp-route-status="@status"
+                                       class="btn btn-custom-red btn-action-sm">Xóa</a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
-@section Scripts {
-    <script>
-        (function () {
-            const input = document.getElementById("categorySearch");
-            const table = document.getElementById("categoryTable");
-            if (!input || !table) return;
+@if (categoryToDelete != null)
+{
+    <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+         style="background-color: rgba(0, 0, 0, 0.45); z-index: 1055;">
+        <div class="form-card shadow-lg w-100 mx-3">
+            <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-3">
+                <h5 class="page-heading text-danger mb-0">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Xác nhận xóa danh mục
+                </h5>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Thoát</a>
+            </div>
 
-            input.addEventListener("input", function () {
-                const keyword = this.value.trim().toLowerCase();
-                const rows = table.querySelectorAll("tbody tr");
+            <p class="mb-2">Bạn có chắc chắn muốn xóa danh mục <strong>@categoryToDelete.TenDanhMuc</strong> không?</p>
+            <ul class="small mb-3">
+                <li>Mã danh mục: @categoryToDelete.MaDM</li>
+                <li>Danh mục cha: @(categoryToDelete.DanhMucCha?.TenDanhMuc ?? "Danh mục gốc")</li>
+                <li>Thứ tự hiển thị: @categoryToDelete.ThuTuHienThi</li>
+                <li>Số sản phẩm trực thuộc: @(categoryToDelete.SanPhams?.Count ?? 0)</li>
+                <li>Số danh mục con trực thuộc: @(categoryToDelete.DanhMucCons?.Count ?? 0)</li>
+                <li>Trạng thái: @(categoryToDelete.TrangThai ? "Đang hoạt động" : "Ngừng hoạt động")</li>
+            </ul>
 
-                rows.forEach(row => {
-                    const text = row.textContent.toLowerCase();
-                    row.style.display = text.includes(keyword) ? "" : "none";
-                });
-            });
-        })();
-    </script>
+            <form asp-action="Delete" asp-route-id="@categoryToDelete.MaDM" method="post" class="d-flex justify-content-end gap-2">
+                @Html.AntiForgeryToken()
+                <a asp-action="Index" class="btn btn-secondary btn-sm">Hủy</a>
+                <button type="submit" class="btn btn-custom-red btn-sm">Xác nhận Xóa</button>
+            </form>
+        </div>
+    </div>
 }
