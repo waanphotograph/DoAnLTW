@@ -44,8 +44,10 @@ namespace Nhom06_QuanLyDoAn.Controllers
             return View(GetCart());
         }
 
-        public IActionResult AddToCart(int id)
+        public IActionResult AddToCart(int id, int quantity = 1)
         {
+            if (quantity < 1) quantity = 1;
+
             var product = _context.SanPhams.Find(id);
             if (product == null) return NotFound();
 
@@ -54,7 +56,7 @@ namespace Nhom06_QuanLyDoAn.Controllers
 
             if (item != null)
             {
-                item.SoLuong++;
+                item.SoLuong += quantity;
             }
             else
             {
@@ -64,7 +66,7 @@ namespace Nhom06_QuanLyDoAn.Controllers
                     TenSanPham = product.TenSanPham,
                     AnhSanPham = product.AnhSanPham ?? "no-image.jpg",
                     GiaBan = product.GiaBan,
-                    SoLuong = 1
+                    SoLuong = quantity
                 });
             }
 
