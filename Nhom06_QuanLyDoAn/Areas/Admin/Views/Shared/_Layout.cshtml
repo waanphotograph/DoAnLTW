@@ -85,6 +85,11 @@
                         <span><i class="bi bi-people me-2"></i>Quản lý tài khoản</span>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link @(string.Equals(ViewData["ActiveMenu"]?.ToString(), "Warehouse", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-area="Admin" asp-controller="Warehouse" asp-action="Index">
+                        <span><i class="bi bi-boxes me-2"></i>Quản lý kho hàng</span>
+                    </a>
+                </li>
             </ul>
         </aside>
 

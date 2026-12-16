@@ -1,0 +1,217 @@
+@using Nhom06_QuanLyDoAn.Models
+@{
+    ViewData["Title"] = "Quản lý kho hàng";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+
+    var nhaCungCaps = ViewBag.NhaCungCaps as List<NhaCungCap> ?? new List<NhaCungCap>();
+    var sanPhams = ViewBag.SanPhams as List<SanPham> ?? new List<SanPham>();
+    var phieuNhaps = ViewBag.PhieuNhaps as List<PhieuNhapKho> ?? new List<PhieuNhapKho>();
+    var phieuXuats = ViewBag.PhieuXuats as List<PhieuXuatKho> ?? new List<PhieuXuatKho>();
+}
+
+<div class="container-fluid px-0 w-100">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="page-heading mb-0">Quản lý kho hàng (Nhập / Xuất)</h2>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="content-panel h-100">
+                <h5 class="fw-bold text-success mb-3">
+                    <i class="bi bi-box-arrow-in-down me-1"></i> Tạo phiếu nhập kho
+                </h5>
+                <form asp-action="ImportStock" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">Nhà cung cấp</label>
+                        <select name="maNcc" class="form-select" required>
+                            @foreach (var ncc in nhaCungCaps)
+                            {
+                                <option value="@ncc.MaNCC">@ncc.TenNCC</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Sản phẩm nhập</label>
+                        <select name="maSp" class="form-select" required>
+                            @foreach (var sp in sanPhams)
+                            {
+                                <option value="@sp.MaSP">@sp.TenSanPham (Tồn: @sp.SoLuongTon)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Số lượng nhập</label>
+                            <input type="number" name="soLuong" class="form-control" min="1" value="10" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Đơn giá nhập (đ)</label>
+                            <input type="number" name="donGia" class="form-control" min="0" step="100" value="10000" required />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Ngày sản xuất</label>
+                            <input type="date" name="ngaySanXuat" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Hạn sử dụng</label>
+                            <input type="date" name="hanSuDung" class="form-control" value="@DateTime.Today.AddMonths(1).ToString("yyyy-MM-dd")" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ghi chú</label>
+                        <input type="text" name="ghiChu" class="form-control" placeholder="VD: Nhập lô mới từ NCC..." />
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Xác nhận nhập kho</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="content-panel h-100">
+                <h5 class="fw-bold text-danger mb-3">
+                    <i class="bi bi-box-arrow-up me-1"></i> Tạo phiếu xuất kho
+                </h5>
+                <form asp-action="ExportStock" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">Loại xuất kho</label>
+                        <select name="loaiXuat" class="form-select" required>
+                            <option value="Xuất đại lý">Xuất đại lý</option>
+                            <option value="Xuất hủy hết hạn">Xuất hủy hết hạn</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Tên đại lý / Người nhận</label>
+                            <input type="text" name="tenDaiLy" class="form-control" placeholder="VD: Cửa hàng Tân Phú..." />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">SĐT liên hệ</label>
+                            <input type="text" name="sdtLienHe" class="form-control" placeholder="090..." />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Sản phẩm xuất</label>
+                        <select name="maSp" class="form-select" required>
+                            @foreach (var sp in sanPhams)
+                            {
+                                <option value="@sp.MaSP">@sp.TenSanPham (Tồn: @sp.SoLuongTon)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Số lượng xuất</label>
+                            <input type="number" name="soLuong" class="form-control" min="1" value="1" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Đơn giá xuất (đ)</label>
+                            <input type="number" name="donGia" class="form-control" min="0" step="100" value="0" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ghi chú</label>
+                        <input type="text" name="ghiChu" class="form-control" placeholder="Lý do xuất kho..." />
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">Xác nhận xuất kho</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="content-panel p-0 overflow-hidden">
+                <div class="p-3 border-bottom fw-bold">Lịch sử phiếu nhập (@phieuNhaps.Count)</div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã</th>
+                                <th>NCC / Sản phẩm</th>
+                                <th>Tổng tiền</th>
+                                <th>Ngày nhập</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!phieuNhaps.Any())
+                            {
+                                <tr><td colspan="4" class="text-center text-muted py-3">Chưa có phiếu nhập nào.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (var pn in phieuNhaps)
+                                {
+                                    <tr>
+                                        <td class="fw-bold">#@pn.MaPhieuNhap</td>
+                                        <td>
+                                            <div class="fw-semibold">@pn.NhaCungCap?.TenNCC</div>
+                                            <div class="small text-muted">
+                                                @string.Join(", ", pn.ChiTietPhieuNhaps.Select(c => $"{c.SanPham?.TenSanPham} x{c.SoLuongNhap}"))
+                                            </div>
+                                        </td>
+                                        <td class="text-success fw-semibold">@pn.TongTienNhap.ToString("N0")đ</td>
+                                        <td class="small text-muted">@pn.NgayNhap.ToString("dd/MM/yyyy HH:mm")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="content-panel p-0 overflow-hidden">
+                <div class="p-3 border-bottom fw-bold">Lịch sử phiếu xuất (@phieuXuats.Count)</div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã</th>
+                                <th>Loại / Sản phẩm</th>
+                                <th>Tổng tiền</th>
+                                <th>Ngày xuất</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!phieuXuats.Any())
+                            {
+                                <tr><td colspan="4" class="text-center text-muted py-3">Chưa có phiếu xuất nào.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (var px in phieuXuats)
+                                {
+                                    <tr>
+                                        <td class="fw-bold">#@px.MaPhieuXuat</td>
+                                        <td>
+                                            <div class="fw-semibold">@px.LoaiXuat @(!string.IsNullOrEmpty(px.TenDaiLy) ? $"- {px.TenDaiLy}" : "")</div>
+                                            <div class="small text-muted">
+                                                @string.Join(", ", px.ChiTietPhieuXuats.Select(c => $"{c.SanPham?.TenSanPham} x{c.SoLuongXuat}"))
+                                            </div>
+                                        </td>
+                                        <td class="text-danger fw-semibold">@px.TongTienXuat.ToString("N0")đ</td>
+                                        <td class="small text-muted">@px.NgayXuat.ToString("dd/MM/yyyy HH:mm")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

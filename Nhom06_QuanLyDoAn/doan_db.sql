@@ -51,7 +51,7 @@ INSERT INTO "SanPham" (
 
 (2, 'Cà chua bi 500g', 5, 'Hộp 500g', 18000, 25000,
  'Cà chua bi chín mọng đỏ đều;Giàu Vitamin C, thích hợp ăn sống hoặc làm salad',
- 'https://images.unsplash.com/photo-1546470427-e26264be0b0d?w=600', 38,
+ 'cachuabi.jpg', 38,
  '2026-12-01', '2026-12-08', '2026-12-01 07:30:00', '2026-12-02 11:00:00',
  'Đang bán'), -- Sắp hết hạn (còn 6 ngày)
 

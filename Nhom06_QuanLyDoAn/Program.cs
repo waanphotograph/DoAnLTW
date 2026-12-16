@@ -43,6 +43,19 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        db.Database.ExecuteSqlRaw(@"UPDATE ""SanPham"" SET ""AnhSanPham"" = 'cachuabi.jpg' WHERE ""TenSanPham"" ILIKE '%Cà chua bi%' AND (""AnhSanPham"" IS NULL OR ""AnhSanPham"" = '' OR ""AnhSanPham"" = 'no-image.jpg' OR ""AnhSanPham"" LIKE 'http%');");
+        db.Database.ExecuteSqlRaw(@"UPDATE ""SanPham"" SET ""AnhSanPham"" = 'mikita.jpg' WHERE ""TenSanPham"" ILIKE '%Mikita%' AND (""AnhSanPham"" IS NULL OR ""AnhSanPham"" = '' OR ""AnhSanPham"" = 'no-image.jpg' OR ""AnhSanPham"" LIKE 'http%');");
+    }
+    catch
+    {
+    }
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

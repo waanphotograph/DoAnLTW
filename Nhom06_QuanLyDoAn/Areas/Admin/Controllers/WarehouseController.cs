@@ -35,6 +35,7 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
 
         public IActionResult Index()
         {
+            ViewData["ActiveMenu"] = "Warehouse";
             ViewBag.NhaCungCaps = _context.NhaCungCaps.OrderBy(n => n.TenNCC).ToList();
             ViewBag.SanPhams = _context.SanPhams.OrderBy(s => s.TenSanPham).ToList();
             ViewBag.PhieuNhaps = _context.PhieuNhapKhos
