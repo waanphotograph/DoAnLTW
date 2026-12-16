@@ -25,12 +25,9 @@ namespace Nhom06_QuanLyDoAn.Controllers
         {
             ViewBag.Categories = _context.DanhMucs.AsNoTracking().ToList();
             ViewBag.CurrentCategory = categoryId;
-
-            search = search?.Trim();
             ViewBag.Search = search;
 
             var products = _context.SanPhams
-                .Include(p => p.DanhMuc)
                 .AsNoTracking()
                 .Include(p => p.DanhMuc)
                 .ThenInclude(d => d!.DanhMucCha)
@@ -43,13 +40,9 @@ namespace Nhom06_QuanLyDoAn.Controllers
                     (p.DanhMuc != null && p.DanhMuc.MaDanhMucCha == categoryId.Value));
             }
 
-            if (!string.IsNullOrWhiteSpace(search))
+            if (!string.IsNullOrEmpty(search))
             {
-                products = products.Where(p =>
-                    EF.Functions.ILike(p.TenSanPham, $"%{search}%") ||
-                    (p.DanhMuc != null &&
-                     EF.Functions.ILike(p.DanhMuc.TenDanhMuc, $"%{search}%"))
-                );
+                products = products.Where(p => EF.Functions.ILike(p.TenSanPham, $"%{search}%"));
             }
 
             return View(products.OrderByDescending(p => p.MaSP).ToList());

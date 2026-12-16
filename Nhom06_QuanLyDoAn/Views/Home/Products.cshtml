@@ -5,7 +5,8 @@
 
     var selectedCategoryId = (ViewBag.SelectedCategoryId as int?)?.ToString() ?? Context.Request.Query["categoryId"].ToString();
     var categories = ViewBag.Categories as List<Nhom06_QuanLyDoAn.Models.DanhMuc>;
-    var selectedCategory = Context.Request.Query["category"].ToString();
+    var selectedCategoryId = (ViewBag.SelectedCategoryId as int?)?.ToString() ?? Context.Request.Query["categoryId"].ToString();
+    var selectedCategory = ViewBag.SelectedCategoryName as string ?? Context.Request.Query["category"].ToString();
     var searchText = Context.Request.Query["q"].ToString();
     var currentSort = Context.Request.Query["sort"].ToString();
 }
@@ -23,7 +24,14 @@
         </div>
 
         <form asp-controller="Home" asp-action="Products" method="get">
-            <input type="hidden" name="category" value="@selectedCategory" />
+            @if (!string.IsNullOrEmpty(selectedCategoryId))
+            {
+                <input type="hidden" name="categoryId" value="@selectedCategoryId" />
+            }
+            else if (!string.IsNullOrEmpty(Context.Request.Query["category"]))
+            {
+                <input type="hidden" name="category" value="@Context.Request.Query["category"]" />
+            }
             <input type="hidden" name="q" value="@searchText" />
             <select class="form-select sort-select" name="sort" onchange="this.form.submit()">
                 <option value="default" selected="@(currentSort == "default" || string.IsNullOrEmpty(currentSort))">Sắp xếp mặc định</option>
@@ -42,22 +50,40 @@
                     <input type="hidden" name="sort" value="@currentSort" />
 
                     <label style="cursor:pointer;">
-                        <input type="radio" name="category" value=""
-                               checked="@(string.IsNullOrEmpty(selectedCategory))"
+                        <input type="radio" name="categoryId" value=""
+                               checked="@(string.IsNullOrEmpty(selectedCategoryId) && string.IsNullOrEmpty(selectedCategory))"
                                onchange="this.form.submit()" />
                         Tất cả sản phẩm
                     </label>
 
                     @if (categories != null)
                     {
-                        foreach (var c in categories)
+                        var parents = categories.Where(c => c.MaDanhMucCha == null).ToList();
+                        foreach (var parent in parents)
                         {
-                            <label style="cursor:pointer;">
-                                <input type="radio" name="category" value="@c.TenDanhMuc"
-                                       checked="@(selectedCategory == c.TenDanhMuc)"
+                            var children = categories.Where(c => c.MaDanhMucCha == parent.MaDM).ToList();
+                            var isParentChecked = selectedCategoryId == parent.MaDM.ToString()
+                                || (string.IsNullOrEmpty(selectedCategoryId) && selectedCategory == parent.TenDanhMuc);
+
+                            <label class="fw-semibold mt-2" style="cursor:pointer;">
+                                <input type="radio" name="categoryId" value="@parent.MaDM"
+                                       checked="@isParentChecked"
                                        onchange="this.form.submit()" />
-                                @c.TenDanhMuc
+                                @parent.TenDanhMuc
                             </label>
+
+                            foreach (var child in children)
+                            {
+                                var isChildChecked = selectedCategoryId == child.MaDM.ToString()
+                                    || (string.IsNullOrEmpty(selectedCategoryId) && selectedCategory == child.TenDanhMuc);
+
+                                <label class="ms-3" style="cursor:pointer;">
+                                    <input type="radio" name="categoryId" value="@child.MaDM"
+                                           checked="@isChildChecked"
+                                           onchange="this.form.submit()" />
+                                    @child.TenDanhMuc
+                                </label>
+                            }
                         }
                     }
                 </form>
@@ -90,6 +116,7 @@
                             <div class="product-card">
                                 <a asp-action="Detail" asp-route-id="@item.MaSP" class="product-picture d-block">
                                     <img src="@imgSrc" alt="@item.TenSanPham" loading="lazy"
+                                         onerror="this.onerror=null;this.src='/images/products/no-image.jpg';"
                                          style="width:100%; height:100%; object-fit:cover;" />
                                 </a>
                                 <div class="product-info">

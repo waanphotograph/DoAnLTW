@@ -68,23 +68,14 @@
                 </div>
             </div>
 
-            <div class="mb-3">
-                <div class="form-check">
-                    <input type="checkbox" id="coHanSuDung" class="form-check-input" />
-                    <label for="coHanSuDung" class="form-check-label fw-bold">
-                        Sản phẩm có hạn sử dụng
-                    </label>
-                </div>
-            </div>
-
-            <div id="thongTinHanSuDung" class="row d-none">
+            <div class="row">
                 <div class="col-md-6 mb-3">
                     <label asp-for="NgaySanXuat" class="form-label">Ngày sản xuất (NSX)</label>
-                    <input asp-for="NgaySanXuat" type="date" class="form-control" disabled />
+                    <input asp-for="NgaySanXuat" type="date" class="form-control" />
                 </div>
                 <div class="col-md-6 mb-3">
                     <label asp-for="HanSuDung" class="form-label">Hạn sử dụng (HSD)</label>
-                    <input asp-for="HanSuDung" type="date" class="form-control" disabled />
+                    <input asp-for="HanSuDung" type="date" class="form-control" />
                 </div>
             </div>
 
@@ -111,24 +102,6 @@
             </div>
 
             <button type="submit" class="btn btn-custom-green">Lưu lại</button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">Quay lại</a>
         </form>
     </div>
 </div>
-
-@section Scripts {
-    <script>
-        (() => {
-            const checkbox = document.getElementById("coHanSuDung");
-            const thongTin = document.getElementById("thongTinHanSuDung");
-            if (!checkbox || !thongTin) return;
-
-            checkbox.addEventListener("change", function () {
-                thongTin.classList.toggle("d-none", !checkbox.checked);
-                thongTin.querySelectorAll("input").forEach(input => {
-                    input.disabled = !checkbox.checked;
-                });
-            });
-        })();
-    </script>
-}

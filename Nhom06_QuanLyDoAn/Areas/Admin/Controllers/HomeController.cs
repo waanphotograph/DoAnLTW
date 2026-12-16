@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Nhom06_QuanLyDoAn.Data;
+using Npgsql;
+using Nhom06_QuanLyDoAn.Models;
 
 namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
 {
@@ -9,87 +10,157 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
     [Authorize(Roles = "Admin,NhanVien")]
     public class HomeController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly string _connectionString;
 
-        public HomeController(ApplicationDbContext context)
+        public HomeController(IConfiguration configuration)
         {
-            _context = context;
+            _connectionString = configuration.GetConnectionString("DefaultConnection") ?? string.Empty;
         }
 
         public IActionResult Index()
         {
-            var homNay = DateTime.Today;
-            var dauThang = new DateTime(homNay.Year, homNay.Month, 1);
-            var ngayBatDau = homNay.AddDays(-6);
+            decimal tongDoanhThu = 0;
+            decimal doanhThuHomNay = 0;
+            decimal doanhThuThang = 0;
+            int tongDonHang = 0;
+            int donChoDuyet = 0;
+            int donDangGiao = 0;
+            int donHoanThanh = 0;
+            int donDaHuy = 0;
+            int tongSanPham = 0;
+            int tongKhachHang = 0;
 
-            // Chỉ tính doanh thu từ đơn hoàn thành
-            var donHoanThanh = _context.DonHangs
-                .Where(x => x.TrangThaiDonHang == "Hoàn thành");
+            var recentOrders = new List<DonHang>();
+            var expiringProducts = new List<SanPham>();
+            var revenueByDate = new Dictionary<DateTime, decimal>();
 
-            // Tổng doanh thu
-            ViewBag.TongDoanhThu = donHoanThanh
-                .Sum(x => (decimal?)x.TongThanhToan) ?? 0;
+            using var conn = new NpgsqlConnection(_connectionString);
+            conn.Open();
 
-            // Doanh thu hôm nay
-            ViewBag.DoanhThuHomNay = donHoanThanh
-                .Where(x => x.NgayDat >= homNay)
-                .Sum(x => (decimal?)x.TongThanhToan) ?? 0;
+            const string sqlStats = @"
+                SELECT
+                    COALESCE(SUM(CASE WHEN ""TrangThaiDonHang"" = 'Hoàn thành' THEN ""TongThanhToan"" ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN ""TrangThaiDonHang"" = 'Hoàn thành' AND ""NgayDat""::date = CURRENT_DATE THEN ""TongThanhToan"" ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN ""TrangThaiDonHang"" = 'Hoàn thành' AND DATE_TRUNC('month', ""NgayDat"") = DATE_TRUNC('month', CURRENT_DATE) THEN ""TongThanhToan"" ELSE 0 END), 0),
+                    COUNT(*),
+                    COUNT(*) FILTER (WHERE ""TrangThaiDonHang"" = 'Chờ duyệt'),
+                    COUNT(*) FILTER (WHERE ""TrangThaiDonHang"" = 'Đang giao'),
+                    COUNT(*) FILTER (WHERE ""TrangThaiDonHang"" = 'Hoàn thành'),
+                    COUNT(*) FILTER (WHERE ""TrangThaiDonHang"" = 'Đã hủy')
+                FROM ""DonHang""";
 
-            // Doanh thu tháng này
-            ViewBag.DoanhThuThang = donHoanThanh
-                .Where(x => x.NgayDat >= dauThang)
-                .Sum(x => (decimal?)x.TongThanhToan) ?? 0;
-
-            // Thống kê đơn hàng
-            ViewBag.TongDonHang = _context.DonHangs.Count();
-
-            ViewBag.DonChoDuyet = _context.DonHangs
-                .Count(x => x.TrangThaiDonHang == "Chờ duyệt");
-
-            ViewBag.DonDangGiao = _context.DonHangs
-                .Count(x => x.TrangThaiDonHang == "Đang giao");
-
-            ViewBag.DonHoanThanh = donHoanThanh.Count();
-
-            ViewBag.DonDaHuy = _context.DonHangs.Count(x => x.TrangThaiDonHang == "Đã hủy");
-
-            // Thống kê sản phẩm và khách hàng
-            ViewBag.TongSanPham = _context.SanPhams.Count();
-
-            ViewBag.TongKhachHang = _context.TaiKhoans
-                .Count(x => x.VaiTro == "User");
-
-            // Lấy đơn hàng mới nhất
-            ViewBag.DonHangMoi = _context.DonHangs
-                .Include(x => x.TaiKhoan)
-                .OrderByDescending(x => x.NgayDat)
-                .Take(5)
-                .ToList();
-
-            // Biểu đồ doanh thu 7 ngày gần nhất
-            var danhSachDoanhThu = donHoanThanh
-                .Where(x => x.NgayDat >= ngayBatDau
-                         && x.NgayDat < homNay.AddDays(1))
-                .ToList();
-
-            var nhanNgay = new List<string>();
-            var duLieuDoanhThu = new List<decimal>();
-
-            for (int i = 0; i < 7; i++)
+            using (var cmd = new NpgsqlCommand(sqlStats, conn))
+            using (var reader = cmd.ExecuteReader())
             {
-                var ngay = ngayBatDau.AddDays(i);
-
-                nhanNgay.Add(ngay.ToString("dd/MM"));
-
-                var doanhThu = danhSachDoanhThu
-                    .Where(x => x.NgayDat.Date == ngay.Date)
-                    .Sum(x => x.TongThanhToan);
-
-                duLieuDoanhThu.Add(doanhThu);
+                if (reader.Read())
+                {
+                    tongDoanhThu = reader.GetDecimal(0);
+                    doanhThuHomNay = reader.GetDecimal(1);
+                    doanhThuThang = reader.GetDecimal(2);
+                    tongDonHang = reader.GetInt32(3);
+                    donChoDuyet = reader.GetInt32(4);
+                    donDangGiao = reader.GetInt32(5);
+                    donHoanThanh = reader.GetInt32(6);
+                    donDaHuy = reader.GetInt32(7);
+                }
             }
 
-            ViewBag.NhanNgay = System.Text.Json.JsonSerializer.Serialize(nhanNgay);
-            ViewBag.DuLieuDoanhThu = System.Text.Json.JsonSerializer.Serialize(duLieuDoanhThu);
+            using (var cmdSp = new NpgsqlCommand(@"SELECT COUNT(*) FROM ""SanPham""", conn))
+            {
+                tongSanPham = Convert.ToInt32(cmdSp.ExecuteScalar());
+            }
+
+            using (var cmdKh = new NpgsqlCommand(@"SELECT COUNT(*) FROM ""TaiKhoan"" WHERE ""VaiTro"" = 'User'", conn))
+            {
+                tongKhachHang = Convert.ToInt32(cmdKh.ExecuteScalar());
+            }
+
+            const string sqlChart = @"
+                SELECT ""NgayDat""::date AS ngay, COALESCE(SUM(""TongThanhToan""), 0)
+                FROM ""DonHang""
+                WHERE ""TrangThaiDonHang"" = 'Hoàn thành'
+                  AND ""NgayDat""::date >= CURRENT_DATE - INTERVAL '6 days'
+                GROUP BY ""NgayDat""::date";
+
+            using (var cmdChart = new NpgsqlCommand(sqlChart, conn))
+            using (var readerChart = cmdChart.ExecuteReader())
+            {
+                while (readerChart.Read())
+                {
+                    revenueByDate[readerChart.GetDateTime(0).Date] = readerChart.GetDecimal(1);
+                }
+            }
+
+            const string sqlExpiring = @"
+                SELECT ""MaSP"", ""TenSanPham"", ""SoLuongTon"", ""HanSuDung""
+                FROM ""SanPham""
+                WHERE ""SoLuongTon"" > 0
+                  AND ""HanSuDung"" IS NOT NULL
+                  AND ""HanSuDung"" <= CURRENT_DATE + INTERVAL '7 days'
+                ORDER BY ""HanSuDung"" ASC
+                LIMIT 6";
+
+            using (var cmdExp = new NpgsqlCommand(sqlExpiring, conn))
+            using (var readerExp = cmdExp.ExecuteReader())
+            {
+                while (readerExp.Read())
+                {
+                    expiringProducts.Add(new SanPham
+                    {
+                        MaSP = readerExp.GetInt32(0),
+                        TenSanPham = readerExp.GetString(1),
+                        SoLuongTon = readerExp.GetInt32(2),
+                        HanSuDung = DateOnly.FromDateTime(readerExp.GetDateTime(3))
+                    });
+                }
+            }
+
+            const string sqlRecent = @"
+                SELECT ""MaDH"", ""TenNguoiNhan"", ""NgayDat"", ""TongThanhToan"", ""TrangThaiDonHang""
+                FROM ""DonHang""
+                ORDER BY ""NgayDat"" DESC
+                LIMIT 5";
+
+            using (var cmdRec = new NpgsqlCommand(sqlRecent, conn))
+            using (var readerRec = cmdRec.ExecuteReader())
+            {
+                while (readerRec.Read())
+                {
+                    recentOrders.Add(new DonHang
+                    {
+                        MaDH = readerRec.GetInt32(0),
+                        TenNguoiNhan = readerRec.GetString(1),
+                        NgayDat = readerRec.GetDateTime(2),
+                        TongThanhToan = readerRec.GetDecimal(3),
+                        TrangThaiDonHang = readerRec.GetString(4)
+                    });
+                }
+            }
+
+            var labels = new List<string>();
+            var values = new List<decimal>();
+            var startDate = DateTime.Today.AddDays(-6);
+            for (int i = 0; i < 7; i++)
+            {
+                var d = startDate.AddDays(i).Date;
+                labels.Add(d.ToString("dd/MM"));
+                values.Add(revenueByDate.TryGetValue(d, out var val) ? val : 0);
+            }
+
+            ViewBag.TongDoanhThu = tongDoanhThu;
+            ViewBag.DoanhThuHomNay = doanhThuHomNay;
+            ViewBag.DoanhThuThang = doanhThuThang;
+            ViewBag.TongDonHang = tongDonHang;
+            ViewBag.DonChoDuyet = donChoDuyet;
+            ViewBag.DonDangGiao = donDangGiao;
+            ViewBag.DonHoanThanh = donHoanThanh;
+            ViewBag.DonDaHuy = donDaHuy;
+            ViewBag.TongSanPham = tongSanPham;
+            ViewBag.TongKhachHang = tongKhachHang;
+            ViewBag.ExpiringProducts = expiringProducts;
+            ViewBag.DonHangMoi = recentOrders;
+            ViewBag.NhanNgay = JsonSerializer.Serialize(labels);
+            ViewBag.DuLieuDoanhThu = JsonSerializer.Serialize(values);
 
             return View();
         }
