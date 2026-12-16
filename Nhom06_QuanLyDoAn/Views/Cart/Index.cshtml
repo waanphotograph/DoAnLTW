@@ -98,6 +98,11 @@
                         <strong class="text-success" id="shippingText">Chưa xác định</strong>
                     </div>
 
+                    <div class="d-flex justify-content-between mb-2 d-none" id="discountRow">
+                        <span>Giảm giá:</span>
+                        <strong class="text-success" id="discountText">-0đ</strong>
+                    </div>
+
                     <hr />
 
                     <div class="d-flex justify-content-between mb-3">
@@ -159,6 +164,25 @@
                             </small>
                         </div>
 
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Mã giảm giá (nếu có)
+                            </label>
+                            <div class="input-group">
+                                <input type="text"
+                                       name="voucherCode"
+                                       id="voucherCodeInput"
+                                       class="form-control"
+                                       placeholder="Nhập mã khuyến mãi..." />
+                                <button type="button"
+                                        id="applyVoucherBtn"
+                                        class="btn btn-outline-success">
+                                    Áp dụng
+                                </button>
+                            </div>
+                            <small id="voucherMessage" class="d-block mt-1"></small>
+                        </div>
+
                         <hr />
 
                         <h6 class="mb-3">Phương thức thanh toán</h6>
@@ -211,4 +235,31 @@
 
 @section Scripts {
     <script src="~/js/cart-checkout.js" asp-append-version="true"></script>
+    <script>
+        document.getElementById("applyVoucherBtn")?.addEventListener("click", async function () {
+            const code = document.getElementById("voucherCodeInput")?.value || "";
+            const msgEl = document.getElementById("voucherMessage");
+            const discountRow = document.getElementById("discountRow");
+            const discountText = document.getElementById("discountText");
+            const grandTotalText = document.getElementById("grandTotalText");
+            const summary = document.getElementById("checkoutSummary");
+            const subtotal = Number(summary?.dataset.subtotal || 0);
+
+            const res = await fetch(`/Cart/CheckVoucher?code=${encodeURIComponent(code)}`);
+            const data = await res.json();
+
+            if (data.valid) {
+                msgEl.className = "d-block mt-1 text-success";
+                msgEl.textContent = data.message;
+                discountRow?.classList.remove("d-none");
+                if (discountText) discountText.textContent = "-" + Number(data.discount).toLocaleString("vi-VN") + "đ";
+                if (grandTotalText) grandTotalText.textContent = Math.max(0, subtotal - Number(data.discount)).toLocaleString("vi-VN") + "đ";
+            } else {
+                msgEl.className = "d-block mt-1 text-danger";
+                msgEl.textContent = data.message;
+                discountRow?.classList.add("d-none");
+                if (grandTotalText) grandTotalText.textContent = subtotal.toLocaleString("vi-VN") + "đ";
+            }
+        });
+    </script>
 }
