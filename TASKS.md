@@ -1,42 +1,17 @@
 # Bảng phân công công việc nhóm (TASKS)
 
-* **Nhóm trưởng: Trương Đỗ Minh Quân
-* **Thành viên 2: Huỳnh Nhi
-* **Thành viên 3: Võ Gia Ngọc
-* **Thành viên 4: Nguyễn Anh Đức (Đã nghỉ)
+* **Nhóm trưởng:** Trương Đỗ Minh Quân
+* **Thành viên 2:** Huỳnh Nhi
+* **Thành viên 3:** Võ Gia Ngọc
+* **Thành viên 4:** Nguyễn Anh Đức *(Đã nghỉ – không tham gia đóng góp, 0%)*
 
-| ID | Công việc | Người phụ trách | Nhánh Git | Trạng thái |
+---
 
-## Sprint 1: Hạ tầng, Giao diện nền & Database v2
+## Bảng phân công tổng hợp
 
-| T1.1 | Thiết lập `main` + Branch Protection, hạ `.NET 8`, thiết kế `schema_v2.sql` & `doan_db.sql` | Minh Quân | `main` | `Done` |
-| T1.2 | Thiết kế Layout Admin (`_Layout.cshtml`, `Style.css`), tìm kiếm & lọc nhanh Admin | Huỳnh Nhi | `main` | `Done` |
-| T1.3 | Thiết kế Layout User (`_UserLayout.cshtml`, `user.css`), tính năng QR, GPS 15km & SĐT | Gia Ngọc | `main` | `Done` |
-
-## Sprint 2: Chia đều phát triển Chức năng (ADO.NET + EF Core + Auth)
-### Nhóm việc 1: Nhóm trưởng (Lõi DB, Bảo mật, Đơn hàng & Kho)
-| ID | Công việc | Nhánh Git | Trạng thái |
-| T2.1 | Cookie Authentication + BCrypt Hash Password + Google OAuth Login + `[Authorize(Roles="Admin,NhanVien")]` | `feature/auth-google` | `Todo` |
-| T2.2 | Global Exception (`HomeController.Error`) + `ILogger` + Checkout Transaction (trừ kho, áp Voucher) | `feature/order-transaction` | `Todo` |
-| T2.3 | Backend Quản lý Đơn hàng (duyệt/hủy hoàn kho) & Phiếu Nhập/Xuất kho (đại lý/hủy hết hạn) | `feature/warehouse-api` | `Todo` |
-
-### Nhóm việc 2: Huỳnh Nhi (Phân hệ Admin + ADO.NET Thống kê)
-| ID | Công việc | Nhánh Git | Trạng thái |
-| T2.5 | Cập nhật Controller & View Admin Danh mục (hỗ trợ menu 2 cấp cha-con, chặn xóa khi còn SP) | `feature/admin-catalog` | `Todo` |
-| T2.6 | Cập nhật Controller & View Admin Sản phẩm (upload GUID, thêm `radio` Trạng thái, nhập NSX/HSD) | `feature/admin-catalog` | `Todo` |
-| T2.7 | Xây dựng CRUD Quản lý Khuyến mãi (Voucher) & Giao diện Phiếu Nhập/Xuất kho | `feature/admin-promo-kho` | `Todo` |
-| T2.8 | Xây dựng **Dashboard Thống kê doanh thu & Cảnh báo hết hạn** (`Admin/Home`) bằng **ADO.NET** + Chart.js | `feature/admin-stats-ado` | `Todo` |
-
-### Nhóm việc 3: Gia Ngọc (Phân hệ Khách hàng + ADO.NET Chi tiết + ViewComponents)
-| ID | Công việc | Nhánh Git | Trạng thái |
-| T2.9 | Bỏ mock JS `user.js`, nối Trang chủ & Danh sách SP thật từ DB + sửa hiển thị ảnh URL/Upload | `feature/client-catalog` | `Todo` |
-| T2.10 | Xây dựng **Chi tiết sản phẩm (`Home/Detail`)** bằng **ADO.NET** (nhiều ảnh, `<ul>`, SP liên quan cùng loại/gần giá) | `feature/client-detail-ado` | `Todo` |
-| T2.11 | Tạo 2 **ViewComponent** (`CategoryMenuViewComponent` menu 2 cấp + `CartSummaryViewComponent`) & PartialViews | `feature/client-components` | `Todo` |
-| T2.12 | Nâng cấp Giỏ hàng (nút `+/-` gọi `UpdateQuantity`), giữ luồng GPS 15km + QR, thêm Lịch sử đơn hàng & Đánh giá | `feature/client-cart-orders` | `Todo` |
-
-## Sprint 3: Tối ưu, Validation, Kiểm thử & Tài liệu (Chia đều 3 người)
-| ID | Công việc | Nhánh Git | Trạng thái |
-| T3.1 | `IMemoryCache` (Menu 2 cấp) + `.AsNoTracking()` + đo DevTools `< 500ms` + Project `DoAnLTW.Tests` |`feature/perf-tests` | `Todo` |
-| T3.2 | Gắn Validation 2 lớp (`_ValidationScriptsPartial`) cho các form Admin + viết phần Admin trong Word |`feature/admin-validation` | `Todo` |
-| T3.3 | Thêm breakpoint Tablet (`user.css`) + Validation form User + quay video demo & viết phần User trong Word |`feature/client-validation` | `Todo` |
-| T3.4 | Hoàn thiện `ARCHITECTURE.md`, `README.md`, `TESTPLAN.md`, `MEETING_NOTES.md`, `PEER_REVIEW.md` |`docs/final-report` | `Todo` |
+| STT | Thành viên | Vai trò | Công việc thực hiện | Trạng thái |
+| :-: | :--- | :--- | :--- | :-: |
+| 1 | **Trương Đỗ Minh Quân** | Nhóm trưởng | • Thiết kế CSDL PostgreSQL (`schema_v2.sql`, `doan_db.sql`), cấu hình `Dockerfile` & deploy Render.<br>• Bảo mật & Phân quyền: Cookie Auth, BCrypt, Google OAuth 2.0.<br>• Checkout Transaction (trừ tồn kho, check Voucher AJAX), duyệt/hủy đơn hoàn kho, Quản lý Kho (Nhập/Xuất), Quản lý Tài khoản Admin.<br>• Dashboard thống kê + cảnh báo hết hạn (`Admin/Home` + Chart.js), `IMemoryCache`, phân trang.<br>• Viết nội dung và trình bày báo cáo Word. | `Done` |
+| 2 | **Huỳnh Nhi** | Thành viên | • Thiết kế Layout Admin (`_Layout.cshtml`, `Style.css`), bộ lọc & tìm kiếm nhanh.<br>• Xây dựng CRUD Danh mục 2 cấp cha–con (chặn xóa khi còn danh mục con/sản phẩm).<br>• Xây dựng CRUD Sản phẩm (upload ảnh GUID, radio Trạng thái, NSX/HSD).<br>• Xây dựng CRUD Khuyến mãi (`Admin/Promotion`) & giao diện Quản lý Đơn hàng (`Admin/Order`).<br>• Viết nội dung và trình bày báo cáo Word. | `Done` |
+| 3 | **Võ Gia Ngọc** | Thành viên | • Thiết kế Layout Khách hàng (`_UserLayout.cshtml`, `user.css`) & Menu 2 cấp trên Header.<br>• Chi tiết sản phẩm (`Home/Detail`).<br>• Xây dựng Trang chủ, Danh sách sản phẩm & nối dữ liệu thật từ DB.<br>• Xây dựng Giỏ hàng, tính khoảng cách & phí ship GPS 15 km (Haversine), kiểm tra SĐT.<br>• Viết nội dung và trình bày báo cáo Word. | `Done` |
+| 4 | **Nguyễn Anh Đức** | Thành viên | • Không tham gia thực hiện đồ án *(đã nghỉ)*. | `0%` |
