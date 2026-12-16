@@ -1,23 +1,26 @@
-﻿using Nhom06_QuanLyDoAn.Data;
-using Nhom06_QuanLyDoAn.Models;
-using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc;
+using Nhom06_QuanLyDoAn.Data;
+using Nhom06_QuanLyDoAn.Models;
 
 namespace Nhom06_QuanLyDoAn.Controllers
 {
     public class CartController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly ILogger<CartController> _logger;
         private const string CART_KEY = "MY_CART";
 
         private const double StoreLatitude = 10.806178;
         private const double StoreLongitude = 106.628658;
         private const double MaxDeliveryDistance = 15;
 
-        public CartController(ApplicationDbContext context)
+        public CartController(ApplicationDbContext context, ILogger<CartController> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         private List<CartItem> GetCart()
@@ -107,6 +110,47 @@ namespace Nhom06_QuanLyDoAn.Controllers
             return RedirectToAction("Index");
         }
 
+        [HttpGet]
+        public IActionResult CheckVoucher(string? code)
+        {
+            var cart = GetCart();
+            if (!cart.Any())
+                return Json(new { valid = false, discount = 0m, message = "Giỏ hàng đang trống." });
+
+            if (string.IsNullOrWhiteSpace(code))
+                return Json(new { valid = false, discount = 0m, message = "Vui lòng nhập mã giảm giá." });
+
+            decimal subtotal = cart.Sum(c => c.GiaBan * c.SoLuong);
+            var normalized = code.Trim().ToUpper();
+            var now = DateTime.Now;
+
+            var voucher = _context.KhuyenMais.FirstOrDefault(k =>
+                k.MaCode.ToUpper() == normalized &&
+                k.TrangThai &&
+                k.NgayBatDau <= now &&
+                k.NgayKetThuc >= now &&
+                k.SoLuongConLai > 0);
+
+            if (voucher == null)
+                return Json(new { valid = false, discount = 0m, message = "Mã giảm giá không hợp lệ hoặc đã hết hạn." });
+
+            if (subtotal < voucher.DonToiThieu)
+                return Json(new { valid = false, discount = 0m, message = $"Đơn hàng tối thiểu {voucher.DonToiThieu:N0}đ." });
+
+            decimal discount = Math.Round(subtotal * voucher.PhanTramGiam / 100m, 0);
+            if (voucher.GiamToiDa > 0 && discount > voucher.GiamToiDa)
+            {
+                discount = voucher.GiamToiDa;
+            }
+
+            return Json(new
+            {
+                valid = true,
+                discount,
+                message = $"Áp dụng mã {voucher.MaCode}: giảm {discount:N0}đ"
+            });
+        }
+
         private double CalculateDistance(
             double lat1, double lon1,
             double lat2, double lon2)
@@ -144,7 +188,8 @@ namespace Nhom06_QuanLyDoAn.Controllers
             string orderPhone,
             double deliveryLatitude,
             double deliveryLongitude,
-            string paymentMethod)
+            string paymentMethod,
+            string? voucherCode = null)
         {
             var cart = GetCart();
             if (!cart.Any())
@@ -193,50 +238,128 @@ namespace Nhom06_QuanLyDoAn.Controllers
 
             decimal subtotal = cart.Sum(c => c.GiaBan * c.SoLuong);
             decimal shippingFee = subtotal > 200000 ? 0 : CalculateShippingFee(distance);
-            decimal grandTotal = subtotal + shippingFee;
 
-            int accountId = HttpContext.Session.GetInt32("AccountId") ?? 3;
-            string customerName = HttpContext.Session.GetString("FullName") ?? "Khách hàng";
-
-            var order = new DonHang
+            int? sessionAccountId = HttpContext.Session.GetInt32("AccountId");
+            if (!sessionAccountId.HasValue && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var claimAccountId))
             {
-                NgayDat = DateTime.Now,
-                TamTinh = subtotal,
-                TienGiam = 0,
-                PhiVanChuyen = shippingFee,
-                TongThanhToan = grandTotal,
-                KhoangCachKm = Math.Round((decimal)distance, 2),
-                TrangThaiDonHang = "Chờ duyệt",
-                TenNguoiNhan = customerName,
-                DiaChiGiaoHang = shippingAddress,
-                SdtNguoiNhan = orderPhone!,
-                ViDoGiao = deliveryLatitude,
-                KinhDoGiao = deliveryLongitude,
-                PhuongThucThanhToan = paymentMethod == "QR" ? "Chuyển khoản" : "COD",
-                TrangThaiThanhToan = "Chưa thanh toán",
-                MaTK = accountId
-            };
+                sessionAccountId = claimAccountId;
+            }
+            int accountId = sessionAccountId
+                ?? _context.TaiKhoans.OrderBy(t => t.MaTK).Select(t => t.MaTK).FirstOrDefault();
 
-            _context.DonHangs.Add(order);
-            _context.SaveChanges();
+            string customerName = HttpContext.Session.GetString("FullName")
+                ?? User.Identity?.Name
+                ?? "Khách hàng";
 
-            foreach (var item in cart)
+            using var transaction = _context.Database.BeginTransaction();
+            try
             {
-                var detail = new ChiTietDonHang
+                int? maKm = null;
+                decimal discount = 0;
+
+                if (!string.IsNullOrWhiteSpace(voucherCode))
                 {
-                    MaDH = order.MaDH,
-                    MaSP = item.MaSP,
-                    SoLuong = item.SoLuong,
-                    DonGiaBan = item.GiaBan
+                    var code = voucherCode.Trim().ToUpper();
+                    var now = DateTime.Now;
+                    var voucher = _context.KhuyenMais.FirstOrDefault(k =>
+                        k.MaCode.ToUpper() == code &&
+                        k.TrangThai &&
+                        k.NgayBatDau <= now &&
+                        k.NgayKetThuc >= now &&
+                        k.SoLuongConLai > 0);
+
+                    if (voucher == null)
+                    {
+                        transaction.Rollback();
+                        TempData["Error"] = "Mã giảm giá không hợp lệ hoặc đã hết hạn.";
+                        return RedirectToAction("Index");
+                    }
+
+                    if (subtotal < voucher.DonToiThieu)
+                    {
+                        transaction.Rollback();
+                        TempData["Error"] = $"Đơn hàng tối thiểu {voucher.DonToiThieu:N0}đ để áp dụng mã này.";
+                        return RedirectToAction("Index");
+                    }
+
+                    discount = Math.Round(subtotal * voucher.PhanTramGiam / 100m, 0);
+                    if (voucher.GiamToiDa > 0 && discount > voucher.GiamToiDa)
+                    {
+                        discount = voucher.GiamToiDa;
+                    }
+
+                    voucher.SoLuongConLai -= 1;
+                    maKm = voucher.MaKM;
+                }
+
+                decimal grandTotal = Math.Max(0, subtotal - discount) + shippingFee;
+
+                var order = new DonHang
+                {
+                    NgayDat = DateTime.Now,
+                    TamTinh = subtotal,
+                    TienGiam = discount,
+                    PhiVanChuyen = shippingFee,
+                    TongThanhToan = grandTotal,
+                    KhoangCachKm = Math.Round((decimal)distance, 2),
+                    TrangThaiDonHang = "Chờ duyệt",
+                    TenNguoiNhan = customerName,
+                    DiaChiGiaoHang = shippingAddress,
+                    SdtNguoiNhan = orderPhone!,
+                    ViDoGiao = deliveryLatitude,
+                    KinhDoGiao = deliveryLongitude,
+                    PhuongThucThanhToan = paymentMethod == "QR" ? "Chuyển khoản" : "COD",
+                    TrangThaiThanhToan = "Chưa thanh toán",
+                    MaTK = accountId,
+                    MaKM = maKm
                 };
 
-                _context.ChiTietDonHangs.Add(detail);
+                _context.DonHangs.Add(order);
+                _context.SaveChanges();
+
+                foreach (var item in cart)
+                {
+                    var product = _context.SanPhams.FirstOrDefault(p => p.MaSP == item.MaSP);
+                    if (product == null || product.SoLuongTon < item.SoLuong)
+                    {
+                        transaction.Rollback();
+                        TempData["Error"] = $"Sản phẩm '{item.TenSanPham}' không đủ số lượng tồn kho.";
+                        return RedirectToAction("Index");
+                    }
+
+                    product.SoLuongTon -= item.SoLuong;
+                    product.NgayXuatGanNhat = DateTime.Now;
+                    if (product.SoLuongTon == 0)
+                    {
+                        product.TrangThai = "Hết hàng";
+                    }
+
+                    var detail = new ChiTietDonHang
+                    {
+                        MaDH = order.MaDH,
+                        MaSP = item.MaSP,
+                        SoLuong = item.SoLuong,
+                        DonGiaBan = item.GiaBan
+                    };
+
+                    _context.ChiTietDonHangs.Add(detail);
+                }
+
+                _context.SaveChanges();
+                transaction.Commit();
+
+                _logger.LogInformation("Order #{OrderId} created by account {AccountId}, total {Total}", order.MaDH, accountId, grandTotal);
+                HttpContext.Session.Remove(CART_KEY);
+
+                return View("OrderSuccess", order);
             }
-
-            _context.SaveChanges();
-            HttpContext.Session.Remove(CART_KEY);
-
-            return View("OrderSuccess", order);
+            catch (Exception ex)
+            {
+                transaction.Rollback();
+                _logger.LogError(ex, "Checkout transaction failed for account {AccountId}", accountId);
+                TempData["Error"] = "Có lỗi xảy ra khi đặt hàng, vui lòng thử lại.";
+                return RedirectToAction("Index");
+            }
         }
     }
 }

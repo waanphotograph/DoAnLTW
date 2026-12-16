@@ -159,6 +159,10 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
                         if (product != null)
                         {
                             product.SoLuongTon += detail.SoLuong;
+                            if (product.SoLuongTon > 0 && product.TrangThai == "Hết hàng")
+                            {
+                                product.TrangThai = "Đang bán";
+                            }
                         }
                     }
 
@@ -183,6 +187,10 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
                             return RedirectToAction(nameof(Details), new { id });
                         }
                         product.SoLuongTon -= detail.SoLuong;
+                        if (product.SoLuongTon == 0)
+                        {
+                            product.TrangThai = "Hết hàng";
+                        }
                     }
 
                     if (order.MaKM.HasValue)
