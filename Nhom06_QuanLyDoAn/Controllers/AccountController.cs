@@ -192,7 +192,11 @@ namespace Nhom06_QuanLyDoAn.Controllers
         {
             ModelState.Remove("VaiTro");
 
-            if (string.IsNullOrWhiteSpace(account.Email))
+            account.TenDangNhap = (account.TenDangNhap ?? string.Empty).Trim();
+
+            if (string.IsNullOrWhiteSpace(account.Email) &&
+                account.TenDangNhap.Contains("@") &&
+                account.TenDangNhap.Contains("."))
             {
                 account.Email = account.TenDangNhap;
             }
@@ -200,6 +204,13 @@ namespace Nhom06_QuanLyDoAn.Controllers
             if (_context.TaiKhoans.Any(a => a.TenDangNhap == account.TenDangNhap))
             {
                 ViewBag.Error = "Tên đăng nhập này đã tồn tại!";
+                return View(account);
+            }
+
+            if (!string.IsNullOrWhiteSpace(account.Email) &&
+                _context.TaiKhoans.Any(a => a.Email == account.Email))
+            {
+                ViewBag.Error = "Email này đã được sử dụng!";
                 return View(account);
             }
 
