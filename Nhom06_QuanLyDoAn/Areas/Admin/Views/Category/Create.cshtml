@@ -1,11 +1,18 @@
 ﻿@model Nhom06_QuanLyDoAn.Models.DanhMuc
 @using Nhom06_QuanLyDoAn.Models
+@using System.Text.Json
 
 @{
     ViewData["Title"] = "Thêm danh mục";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var parentCategories = ViewBag.ParentCategories as List<DanhMuc> ?? new List<DanhMuc>();
     var selectedParentName = ViewBag.SelectedParentName as string ?? "";
+    var validParentsJson = JsonSerializer.Serialize(
+        parentCategories
+            .Where(d => !string.IsNullOrWhiteSpace(d.TenDanhMuc))
+            .Select(d => d.TenDanhMuc!.Trim())
+            .Distinct()
+    );
 }
 
 <div class="container-fluid px-0 w-100">
@@ -17,7 +24,7 @@
     </div>
 
     <div class="content-panel w-100">
-        <form asp-action="Create" method="post">
+        <form id="createCategoryForm" asp-action="Create" method="post">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
             <span asp-validation-for="MaDanhMucCha" class="text-danger d-block mb-2"></span>
@@ -31,19 +38,25 @@
 
                 <div class="col-md-6 mb-3">
                     <label for="createParentCategoryInput" class="form-label">Danh mục cha (tùy chọn)</label>
-                    <input id="createParentCategoryInput"
-                           name="parentCategoryName"
-                           list="createParentCategoryDatalist"
-                           value="@selectedParentName"
-                           class="form-control"
-                           placeholder="Để trống nếu là danh mục gốc hoặc chọn/gõ tên danh mục cha..."
-                           autocomplete="off" />
+                    <div class="input-group">
+                        <input id="createParentCategoryInput"
+                               name="parentCategoryName"
+                               list="createParentCategoryDatalist"
+                               value="@selectedParentName"
+                               class="form-control"
+                               placeholder="Để trống nếu là danh mục gốc hoặc chọn/gõ tên..."
+                               autocomplete="off" />
+                        <button type="button" id="toggleParentCategoryDropdown" class="btn btn-outline-secondary" title="Xem danh sách danh mục cha">
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                    </div>
                     <datalist id="createParentCategoryDatalist">
                         @foreach (var dm in parentCategories)
                         {
                             <option value="@dm.TenDanhMuc"></option>
                         }
                     </datalist>
+                    <div id="parentCategoryClientError" class="text-danger small mt-1 d-none"></div>
                 </div>
             </div>
 
@@ -76,3 +89,55 @@
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("createCategoryForm");
+            const parentInput = document.getElementById("createParentCategoryInput");
+            const errBox = document.getElementById("parentCategoryClientError");
+            const toggleBtn = document.getElementById("toggleParentCategoryDropdown");
+            const validParents = @Html.Raw(validParentsJson);
+            const normalizedSet = new Set(validParents.map(x => x.trim().toLowerCase()));
+
+            function validateParentCategory() {
+                if (!parentInput || !errBox) return true;
+                const val = parentInput.value.trim();
+                if (!val) {
+                    errBox.textContent = "";
+                    errBox.classList.add("d-none");
+                    parentInput.classList.remove("is-invalid");
+                    return true;
+                }
+                if (!normalizedSet.has(val.toLowerCase())) {
+                    errBox.textContent = `Danh mục cha "${val}" không tồn tại trong hệ thống. Hãy chọn từ danh sách hoặc để trống.`;
+                    errBox.classList.remove("d-none");
+                    parentInput.classList.add("is-invalid");
+                    return false;
+                }
+                errBox.textContent = "";
+                errBox.classList.add("d-none");
+                parentInput.classList.remove("is-invalid");
+                return true;
+            }
+
+            if (toggleBtn && parentInput) {
+                toggleBtn.addEventListener("click", () => {
+                    parentInput.focus();
+                    if (typeof parentInput.showPicker === "function") {
+                        try { parentInput.showPicker(); } catch { }
+                    }
+                });
+            }
+
+            parentInput?.addEventListener("input", validateParentCategory);
+            form?.addEventListener("submit", (e) => {
+                if (!validateParentCategory()) {
+                    e.preventDefault();
+                    parentInput.focus();
+                }
+            });
+        })();
+    </script>
+}
+

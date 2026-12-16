@@ -1,11 +1,18 @@
 ﻿@model Nhom06_QuanLyDoAn.Models.SanPham
 @using Nhom06_QuanLyDoAn.Models
+@using System.Text.Json
 
 @{
     ViewData["Title"] = "Thêm sản phẩm";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
     var danhMucList = ViewBag.DanhMucList as List<DanhMuc> ?? new List<DanhMuc>();
     var selectedCategoryName = ViewBag.SelectedCategoryName as string ?? "";
+    var validCategoriesJson = JsonSerializer.Serialize(
+        danhMucList
+            .Where(d => !string.IsNullOrWhiteSpace(d.TenDanhMuc))
+            .Select(d => d.TenDanhMuc!.Trim())
+            .Distinct()
+    );
 }
 
 <div class="container-fluid px-0 w-100">
@@ -17,7 +24,7 @@
     </div>
 
     <div class="content-panel w-100">
-        <form asp-action="Create" method="post" enctype="multipart/form-data">
+        <form id="createProductForm" asp-action="Create" method="post" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
             <span asp-validation-for="MaDM" class="text-danger d-block mb-2"></span>
@@ -31,20 +38,26 @@
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label for="createCategoryInput" class="form-label">Danh mục</label>
-                    <input id="createCategoryInput"
-                           name="categoryName"
-                           list="createCategoryDatalist"
-                           value="@selectedCategoryName"
-                           class="form-control"
-                           placeholder="Chọn hoặc gõ tên danh mục..."
-                           autocomplete="off"
-                           required />
+                    <div class="input-group">
+                        <input id="createCategoryInput"
+                               name="categoryName"
+                               list="createCategoryDatalist"
+                               value="@selectedCategoryName"
+                               class="form-control"
+                               placeholder="Click hoặc gõ để chọn danh mục..."
+                               autocomplete="off"
+                               required />
+                        <button type="button" id="toggleCategoryDropdown" class="btn btn-outline-secondary" title="Xem danh sách danh mục">
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                    </div>
                     <datalist id="createCategoryDatalist">
                         @foreach (var dm in danhMucList)
                         {
                             <option value="@dm.TenDanhMuc"></option>
                         }
                     </datalist>
+                    <div id="categoryClientError" class="text-danger small mt-1 d-none"></div>
                 </div>
 
                 <div class="col-md-6 mb-3">
@@ -111,7 +124,6 @@
             </div>
 
             <button type="submit" class="btn btn-custom-green">Lưu lại</button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">Quay lại</a>
         </form>
     </div>
 </div>
@@ -121,13 +133,58 @@
         (() => {
             const checkbox = document.getElementById("coHanSuDung");
             const thongTin = document.getElementById("thongTinHanSuDung");
-            if (!checkbox || !thongTin) return;
-
-            checkbox.addEventListener("change", function () {
-                thongTin.classList.toggle("d-none", !checkbox.checked);
-                thongTin.querySelectorAll("input").forEach(input => {
-                    input.disabled = !checkbox.checked;
+            if (checkbox && thongTin) {
+                checkbox.addEventListener("change", function () {
+                    thongTin.classList.toggle("d-none", !checkbox.checked);
+                    thongTin.querySelectorAll("input").forEach(input => {
+                        input.disabled = !checkbox.checked;
+                    });
                 });
+            }
+
+            const form = document.getElementById("createProductForm");
+            const catInput = document.getElementById("createCategoryInput");
+            const errBox = document.getElementById("categoryClientError");
+            const toggleBtn = document.getElementById("toggleCategoryDropdown");
+            const validCategories = @Html.Raw(validCategoriesJson);
+            const normalizedSet = new Set(validCategories.map(x => x.trim().toLowerCase()));
+
+            function validateCategory() {
+                if (!catInput || !errBox) return true;
+                const val = catInput.value.trim();
+                if (!val) {
+                    errBox.textContent = "Vui lòng chọn hoặc nhập danh mục có trong hệ thống.";
+                    errBox.classList.remove("d-none");
+                    catInput.classList.add("is-invalid");
+                    return false;
+                }
+                if (!normalizedSet.has(val.toLowerCase())) {
+                    errBox.textContent = `Danh mục "${val}" không tồn tại trong hệ thống. Vui lòng chọn đúng danh mục có sẵn.`;
+                    errBox.classList.remove("d-none");
+                    catInput.classList.add("is-invalid");
+                    return false;
+                }
+                errBox.textContent = "";
+                errBox.classList.add("d-none");
+                catInput.classList.remove("is-invalid");
+                return true;
+            }
+
+            if (toggleBtn && catInput) {
+                toggleBtn.addEventListener("click", () => {
+                    catInput.focus();
+                    if (typeof catInput.showPicker === "function") {
+                        try { catInput.showPicker(); } catch { }
+                    }
+                });
+            }
+
+            catInput?.addEventListener("input", validateCategory);
+            form?.addEventListener("submit", (e) => {
+                if (!validateCategory()) {
+                    e.preventDefault();
+                    catInput.focus();
+                }
             });
         })();
     </script>

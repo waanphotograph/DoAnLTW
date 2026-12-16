@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Nhom06_QuanLyDoAn.Data;
 using Nhom06_QuanLyDoAn.Models;
@@ -26,6 +27,7 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
                 .OrderBy(d => d.TenDanhMuc)
                 .ToList();
         }
+
 
         private int? ResolveCategoryId(string? categoryName, int? fallbackMaDM = null)
         {
@@ -159,15 +161,16 @@ namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Create(SanPham product, string? categoryName, IFormFile? imageFile)
         {
-            var resolvedMaDM = ResolveCategoryId(categoryName, product.MaDM > 0 ? product.MaDM : null);
+            var resolvedMaDM = ResolveCategoryId(categoryName);
             if (resolvedMaDM.HasValue)
             {
                 product.MaDM = resolvedMaDM.Value;
             }
             else
             {
-                ModelState.AddModelError(nameof(product.MaDM), "Vui lòng chọn hoặc nhập đúng tên danh mục có trong hệ thống.");
+                ModelState.AddModelError(nameof(product.MaDM), "Danh mục không tồn tại trong hệ thống. Vui lòng chọn đúng danh mục.");
             }
+
 
             ModelState.Remove("DanhMuc");
             ModelState.Remove("AnhSanPham");
