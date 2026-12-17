@@ -7,7 +7,7 @@ using Nhom06_QuanLyDoAn.Data;
 namespace Nhom06_QuanLyDoAn.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    [Authorize(Roles = "Admin,NhanVien")]
+    [Authorize(Roles = "Admin")]
     public class AccountController : AdminBaseController
     {
         private readonly ApplicationDbContext _context;
